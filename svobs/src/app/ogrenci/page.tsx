@@ -145,7 +145,7 @@ export default function OgrenciPage() {
       // Ders sorumluluklari
       const { data: ds } = await supabase
         .from('ders_sorumlulari')
-        .select('*, dersler (ad, gun, saat, program, periyot, baslangic_tarihi)')
+        .select('*, dersler (ad, gun, saat, program, periyot, baslangic_tarihi, bitis_tarihi)')
         .eq('ogrenci_id', o.id)
       const sorumluluklar = (ds || []).filter((row: { dersler: unknown }) => row.dersler)
       setDersSorumluluklari(sorumluluklar)
@@ -771,7 +771,7 @@ function OgrenciDersProgrami({ sinifId, supabase }: { sinifId?: string, supabase
       setLoading(true)
       setError(false)
       const { data, error: lessonError } = await supabase.from('dersler')
-        .select('id, ad, gun, saat, program, periyot, baslangic_tarihi, ogretmen_adi')
+        .select('id, ad, gun, saat, program, periyot, baslangic_tarihi, bitis_tarihi, ogretmen_adi')
         .eq('sinif_id', sinifId).eq('aktif', true)
       if (disposed) return
       if (lessonError) { setError(true); setLoading(false); return }

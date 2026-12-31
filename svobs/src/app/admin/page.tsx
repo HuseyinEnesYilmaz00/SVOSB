@@ -1276,6 +1276,8 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
   const [dersler, setDersler] = useState<any[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
   const [modalAcik, setModalAcik] = useState(false)
+  const [bitisModalAcik, setBitisModalAcik] = useState(false)
+  const [bitisTarihleri, setBitisTarihleri] = useState<Record<string, string>>({})
   const [kaydediyor, setKaydediyor] = useState(false)
   const [form, setForm] = useState({
     ad: '', ogretmen_adi: '', aciklama: '', gun: '', saat: '', periyot: 'haftalik', baslangic_tarihi: ''
@@ -1313,6 +1315,46 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
       .eq('sinif_id', sinifId)
       .order('gun')
     setDersler(data || [])
+  }
+
+  function bugununTarihi() {
+    const bugun = new Date()
+    return `${bugun.getFullYear()}-${String(bugun.getMonth() + 1).padStart(2, '0')}-${String(bugun.getDate()).padStart(2, '0')}`
+  }
+
+  function dersBitirmeModaliniAc() {
+    const bugun = bugununTarihi()
+    setBitisTarihleri(Object.fromEntries(
+      dersler.filter((ders) => ders.aktif !== false).map((ders) => [ders.id, ders.bitis_tarihi?.slice(0, 10) || bugun])
+    ))
+    setBitisModalAcik(true)
+  }
+
+  async function dersleriBitir() {
+    const aktifDersler = dersler.filter((ders) => ders.aktif !== false)
+    if (aktifDersler.some((ders) => !bitisTarihleri[ders.id])) {
+      toast.error('Her ders için son ders tarihini seç.')
+      return
+    }
+
+    const tarihGruplari = new Map<string, string[]>()
+    for (const ders of aktifDersler) {
+      const tarih = bitisTarihleri[ders.id]
+      tarihGruplari.set(tarih, [...(tarihGruplari.get(tarih) || []), ders.id])
+    }
+
+    for (const [tarih, dersIdleri] of tarihGruplari) {
+      const { error } = await supabase.from('dersler').update({ bitis_tarihi: tarih }).in('id', dersIdleri)
+      if (error) {
+        toast.error('Ders bitiş tarihleri kaydedilemedi: ' + error.message)
+        await dersleriYukle(secilenSinif.id)
+        return
+      }
+    }
+
+    setBitisModalAcik(false)
+    toast.success('Derslerin bitiş tarihleri kaydedildi. Seçilen tarihlerden sonraki tekrarlar takvimde görünmeyecek.')
+    await dersleriYukle(secilenSinif.id)
   }
 
   useEffect(() => { siniflarıYukle() }, [programId])
@@ -1441,6 +1483,11 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
               >
                 + Ders Ekle
               </button>
+              {dersler.some((ders) => ders.aktif !== false) && (
+                <button onClick={dersBitirmeModaliniAc} className="glass-btn-secondary">
+                  Dersleri Bitir
+                </button>
+              )}
             </div>
 
             {dersler.length === 0 ? (
@@ -1509,6 +1556,33 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
         <button type="button" onClick={() => setOkumaDersi(null)} className={ui.btnSecondary}>Okuma planını kapat</button>
         <LessonReadingEditor key={okumaDersi.id} lesson={okumaDersi} supabase={supabase} />
       </div>}
+
+      <AnimatePresence>
+        {bitisModalAcik && (
+          <motion.div key="lesson-end-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className={`${ui.modalOverlay} p-4`}>
+            <motion.div key="lesson-end-card" initial={{ opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }} className={ui.modalCard}>
+              <div className={ui.modalHeader}><p className={ui.modalTitle}>Dersleri Bitir</p></div>
+              <div className={`${ui.modalBody} space-y-3`}>
+                <p className="text-sm text-muted-foreground">Her dersin son yapılacağı tarihi seç. O tarihe kadar olan dersler takvimde kalır; sonraki tekrarlar durur. Ders, yoklama ve geçmiş kayıtları silinmez.</p>
+                {dersler.filter((ders) => ders.aktif !== false).map((ders) => (
+                  <label key={ders.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                    <span className="min-w-0 text-sm font-medium">{ders.ad}</span>
+                    <input type="date" aria-label={`${ders.ad} son ders tarihi`} value={bitisTarihleri[ders.id] || ''}
+                      onChange={(event) => setBitisTarihleri((current) => ({ ...current, [ders.id]: event.target.value }))}
+                      className={`${ui.select} w-40 shrink-0`} />
+                  </label>
+                ))}
+              </div>
+              <div className={ui.modalFooter}>
+                <button onClick={() => setBitisModalAcik(false)} className={`${ui.btnSecondary} flex-1`}>Vazgeç</button>
+                <button onClick={dersleriBitir} className="glass-btn-primary flex-1">Bitişleri Kaydet</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {modalAcik && (
@@ -2050,6 +2124,10 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
 
   async function kaydet() {
     if (!secilenDers) return
+    if (secilenDers.bitis_tarihi && tarih > secilenDers.bitis_tarihi.slice(0, 10)) {
+      toast.error('Bu dersin bitiş tarihinden sonrası için yoklama kaydedilemez.')
+      return
+    }
     setKaydediyor(true)
 
     const isAdmin = ['super_admin', 'program_admin'].includes(kullanici?.rol)
@@ -2140,12 +2218,16 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
           </p>
           <button
             onClick={kaydet}
-            disabled={kaydediyor || ogrenciler.length === 0}
+            disabled={kaydediyor || ogrenciler.length === 0 || Boolean(secilenDers?.bitis_tarihi && tarih > secilenDers.bitis_tarihi.slice(0, 10))}
             className="glass-btn-primary"
           >
             {kaydediyor ? 'Kaydediliyor...' : 'Kaydet'}
           </button>
         </div>
+
+        {secilenDers?.bitis_tarihi && tarih > secilenDers.bitis_tarihi.slice(0, 10) && (
+          <div className="px-4 pb-3 text-sm text-muted-foreground">Bu ders {secilenDers.bitis_tarihi.slice(0, 10)} tarihinde sona erdi.</div>
+        )}
 
         {ogrenciler.length === 0 ? (
           <div className={ui.cardEmpty}>Bu sınıfta öğrenci yok</div>

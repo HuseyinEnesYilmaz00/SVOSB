@@ -12,6 +12,7 @@ export type ScheduleLesson = {
   saat: string | null
   periyot?: string | null
   baslangic_tarihi?: string | null
+  bitis_tarihi?: string | null
   ogretmen_adi?: string | null
   ogretmen_dersleri?: { kullanicilar: { ad: string; soyad: string } | null }[]
 }
@@ -30,6 +31,7 @@ export function fortnightDates(today: Date) {
   return Array.from({ length: 14 }, (_, index) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index))
 }
 export function occursOn(lesson: ScheduleLesson, date: Date) {
+  if (lesson.bitis_tarihi && dateKey(date) > lesson.bitis_tarihi.slice(0, 10)) return false
   if (!lesson.baslangic_tarihi) return true
   const start = new Date(`${lesson.baslangic_tarihi.slice(0, 10)}T00:00:00`)
   if (dateKey(date) < dateKey(start)) return false
