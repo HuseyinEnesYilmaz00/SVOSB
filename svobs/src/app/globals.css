@@ -114,38 +114,6 @@
   border-color: rgba(var(--tema-accent-rgb), 0.25) !important;
 }
 
-/* Bunu .tema-esma { ... } bloğunun hemen altına yapıştır dostum */
-
-.dark {
-  color-scheme: dark;
-  --background: oklch(0.12 0.015 240); /* Soft gece mavisi/karanlık arka plan */
-  --foreground: oklch(0.98 0.005 0);   /* Parlak net beyaz yazılar */
-  
-  --card: oklch(0.16 0.02 240);        /* Header ve kartlar için bir tık açık ton */
-  --card-foreground: oklch(0.98 0.005 0);
-  
-  --popover: oklch(0.12 0.015 240);
-  --popover-foreground: oklch(0.98 0.005 0);
-  
-  --primary: oklch(0.55 0.12 150);     /* Koyu modda sönmeyen canlı yeşil buton rengi */
-  --primary-foreground: oklch(0.98 0.005 0);
-  
-  --secondary: oklch(0.22 0.02 240);
-  --secondary-foreground: oklch(0.85 0.03 150);
-  
-  --muted: oklch(0.20 0.02 240);
-  --muted-foreground: oklch(0.70 0.02 240); /* Tarih, saat gibi küçük yazılar okunabilir gri */
-  
-  --accent: oklch(0.25 0.03 240);
-  --accent-foreground: oklch(0.95 0.01 240);
-  
-  --destructive: oklch(0.40 0.18 27);
-  
-  --border: oklch(0.22 0.02 240);      /* Koyu mod çizgileri */
-  --input: oklch(0.22 0.02 240);
-  --ring: oklch(0.55 0.12 150);
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -238,3 +206,63 @@
   .student-roster tbody td:last-child > div { justify-content: flex-start; gap: 1.25rem; }
   .student-roster tbody td[colspan] { display: block; padding: 1rem; }
 }
+
+/* Night palette, including the program accents inherited by nested screens. */
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.19 0.013 165);
+  --foreground: oklch(0.94 0.01 155);
+  --card: oklch(0.235 0.014 165);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.78 0.105 155);
+  --primary-foreground: oklch(0.18 0.025 155);
+  --secondary: oklch(0.29 0.015 165);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.285 0.014 165);
+  --muted-foreground: oklch(0.75 0.018 155);
+  --border: oklch(0.37 0.016 165);
+  --input: var(--border);
+  --ring: var(--primary);
+  --destructive: oklch(0.73 0.15 27);
+  --accent: oklch(0.35 0.06 75);
+  --accent-foreground: oklch(0.9 0.08 75);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+.dark .tema-musab {
+  --primary: oklch(0.78 0.105 155);
+  --primary-foreground: oklch(0.18 0.025 155);
+  --ring: var(--primary);
+  --tema-accent: #9bdbb4;
+  --tema-accent-hover: #b1e5c5;
+}
+.dark .tema-esma {
+  --primary: oklch(0.8 0.11 5);
+  --primary-foreground: oklch(0.2 0.035 5);
+  --ring: var(--primary);
+  --tema-accent: #efabc0;
+  --tema-accent-hover: #f5bfd0;
+}
+.dark .workspace { background: var(--background); }
+.dark .workspace-intro { background: linear-gradient(115deg, var(--card), var(--background)); }
+.dark :is(.glass-card, .animate-modal, .glass-btn-secondary, .workspace-context-select) { background: var(--card); color: var(--foreground); border-color: var(--border); }
+.dark .glass-btn-primary { color: var(--primary-foreground); background: var(--primary); }
+.dark .glass-btn-secondary:hover { background: var(--muted); }
+.dark .workspace .workspace-card { border-color: var(--border); }
+.dark .workspace .workspace-card > .workspace-card-header { background: var(--card); }
+.dark :is(.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100) { background: color-mix(in oklch, var(--primary) 12%, var(--card)); }
+.dark :is(.text-emerald-600, .text-emerald-700, .text-green-600, .text-green-700) { color: var(--primary); }
+.dark :is(.bg-red-50, .bg-red-100, .bg-rose-50, .bg-rose-100) { background: color-mix(in oklch, var(--destructive) 12%, var(--card)); }
+.dark :is(.text-red-500, .text-red-600, .text-red-700, .text-rose-600) { color: var(--destructive); }
+.dark :is(.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100) { background: color-mix(in oklch, oklch(0.85 0.12 85) 12%, var(--card)); }
+.dark :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-yellow-600) { color: oklch(0.85 0.12 85); }
+.dark :is(.bg-blue-50, .bg-blue-100, .bg-purple-50, .bg-purple-100) { background: color-mix(in oklch, oklch(0.8 0.1 265) 12%, var(--card)); }
+.dark :is(.text-blue-600, .text-blue-700, .text-purple-600, .text-purple-700) { color: oklch(0.8 0.1 265); }

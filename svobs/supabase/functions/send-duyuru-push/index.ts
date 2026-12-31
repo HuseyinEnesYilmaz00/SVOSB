@@ -62,21 +62,9 @@ Deno.serve(async (req) => {
     const abonelikYaniti = await subRes.json()
     const abonelikler = Array.isArray(abonelikYaniti) ? abonelikYaniti : []
 
-    let yayinlayan = "SVOBS"
-    if (duyuru.yayinlayan_id) {
-      const yayinlayanRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/kullanicilar?select=ad,soyad&id=eq.${duyuru.yayinlayan_id}&limit=1`,
-        { headers: restHeaders }
-      )
-      const yayinlayanlar = await yayinlayanRes.json()
-      if (Array.isArray(yayinlayanlar) && yayinlayanlar[0]) {
-        yayinlayan = `${yayinlayanlar[0].ad || ""} ${yayinlayanlar[0].soyad || ""}`.trim() || yayinlayan
-      }
-    }
-
     const bildirim = JSON.stringify({
       title: duyuru.baslik,
-      body: `${yayinlayan} tarafından gönderildi`,
+      body: "Yeni bir duyuru var. Görüntülemek için dokun.",
       duyuruId: duyuru.id,
       url: `/ogrenci?sekme=duyurular&duyuru=${duyuru.id}`,
     })

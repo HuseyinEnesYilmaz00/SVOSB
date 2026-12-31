@@ -19,7 +19,7 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className={`bg-white rounded-xl p-6 w-full ${maxWidth} shadow-xl animate-modal`}
+        className={`bg-card rounded-xl p-6 w-full ${maxWidth} shadow-xl animate-modal`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

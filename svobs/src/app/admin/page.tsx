@@ -1,5 +1,6 @@
 'use client'
 import { toast } from 'sonner'
+import { LessonReadingEditor } from '@/components/student/lesson-reading-editor'
 import { saveExamGrades } from '@/lib/save-grades'
 
 import { studentAverages } from '@/lib/averages'
@@ -114,7 +115,7 @@ export default function AdminPage() {
   if (yukleniyor) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-500">Yükleniyor...</p>
+        <p className="text-muted-foreground">Yükleniyor...</p>
       </div>
     )
   }
@@ -438,7 +439,7 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
       case 'katilmadi': return 'bg-red-100 text-red-700'
       case 'gec': return 'bg-yellow-100 text-yellow-700'
       case 'izinli': return 'bg-blue-100 text-blue-700'
-      default: return 'bg-gray-100 text-gray-700'
+      default: return 'bg-muted text-foreground'
     }
   }
 
@@ -473,7 +474,7 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
     ? (gecmisYoklamalar.filter((kayit) => kayit.durum === 'katildi' || kayit.durum === 'gec').length / gecmisYoklamalar.length) * 100
     : null
 
-  if (yukleniyor) return <p className="text-gray-500">Yükleniyor...</p>
+  if (yukleniyor) return <p className="text-muted-foreground">Yükleniyor...</p>
 
   return (
     <div>
@@ -524,11 +525,11 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                 <th className={`${ui.tableHeadCell} px-4 py-3`}>İşlem</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-border">
               {siniflar.map((s) => (
-                <tr key={s.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 text-sm font-medium text-gray-800">{s.ad}</td>
-                  <td className="px-4 py-3 text-sm text-gray-500">
+                <tr key={s.id} className="hover:bg-muted">
+                  <td className="px-4 py-3 text-sm font-medium text-foreground">{s.ad}</td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground">
                     {s.donem} {s.yariyil === 'bahar' ? 'Bahar' : 'Güz'}
                   </td>
                   <td className="px-4 py-3">
@@ -537,7 +538,7 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                         <>
                           <button
                             onClick={() => yeniDonemeGecisBaslat(s)}
-                            className={tema === 'esma' ? "text-[#a53860] text-xs font-medium hover:text-[#a53860]/80" : "text-green-600 text-xs font-medium hover:text-green-800"}
+                            className={tema === 'esma' ? "text-primary text-xs font-medium hover:text-primary/80" : "text-green-600 text-xs font-medium hover:text-green-800"}
                           >
                             Yeni Döneme Geçir
                           </button>
@@ -558,13 +559,13 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                         <>
                           <button
                             onClick={() => gecmisiIncele(s)}
-                            className="text-[#a53860] text-xs font-medium hover:underline"
+                            className="text-primary text-xs font-medium hover:underline"
                           >
                             Geçmişi İncele
                           </button>
                           <button
                             onClick={() => sinifArsivdenCikar(s.id)}
-                            className={tema === 'esma' ? "text-[#a53860] text-xs font-medium hover:text-[#a53860]/80" : "text-green-600 text-xs font-medium hover:text-green-800"}
+                            className={tema === 'esma' ? "text-primary text-xs font-medium hover:text-primary/80" : "text-green-600 text-xs font-medium hover:text-green-800"}
                           >
                             Çıkar
                           </button>
@@ -602,26 +603,26 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
               <div className={`${ui.modalHeader} shrink-0 flex items-center justify-between gap-3`}>
                 <div className="min-w-0">
                   <p className={ui.modalTitle}>{secilenArsivSinif?.ad}</p>
-                  <p className="mt-1 text-xs text-gray-500">{secilenArsivSinif?.donem} {secilenArsivSinif?.yariyil === 'bahar' ? 'Bahar' : 'Güz'} arşiv raporu</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{secilenArsivSinif?.donem} {secilenArsivSinif?.yariyil === 'bahar' ? 'Bahar' : 'Güz'} arşiv raporu</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button onClick={() => setArsivDisaAktarAcik(true)} className="glass-btn-primary">Dışa Aktar</button>
-                  <button onClick={() => setGecmisModalAcik(false)} aria-label="Arşiv raporunu kapat" className="flex size-10 items-center justify-center rounded-xl text-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700">✕</button>
+                  <button onClick={() => setGecmisModalAcik(false)} aria-label="Arşiv raporunu kapat" className="flex size-10 items-center justify-center rounded-xl text-xl text-muted-foreground hover:bg-muted hover:text-foreground">✕</button>
                 </div>
               </div>
 
               <div className="flex-1 overflow-hidden flex flex-col">
                 {gecmisYukleniyor ? (
                   <div className="flex items-center justify-center h-full">
-                    <p className="text-gray-500">Kayıtlar toplanıyor...</p>
+                    <p className="text-muted-foreground">Kayıtlar toplanıyor...</p>
                   </div>
                 ) : (
                   <>
-                    <div className="px-6 flex gap-1 border-b shrink-0 bg-gray-50 pt-2 overflow-x-auto">
+                    <div className="px-6 flex gap-1 border-b shrink-0 bg-muted pt-2 overflow-x-auto">
                       <button
                         onClick={() => setGecmisSekme('genelbakis')}
                         className={`px-4 py-2 text-sm font-medium border-b-2 transition whitespace-nowrap ${
-                          gecmisSekme === 'genelbakis' ? 'border-[#344e41] text-[#344e41]' : 'border-transparent text-gray-500 hover:text-gray-700'
+                          gecmisSekme === 'genelbakis' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
                         }`}
                       >
                         Genel Bakış
@@ -629,7 +630,7 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                       <button
                         onClick={() => setGecmisSekme('notlar')}
                         className={`px-4 py-2 text-sm font-medium border-b-2 transition whitespace-nowrap ${
-                          gecmisSekme === 'notlar' ? 'border-[#344e41] text-[#344e41]' : 'border-transparent text-gray-500 hover:text-gray-700'
+                          gecmisSekme === 'notlar' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
                         }`}
                       >
                         Geçmiş Notlar ({gecmisNotlar.length})
@@ -637,14 +638,14 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                       <button
                         onClick={() => setGecmisSekme('yoklamalar')}
                         className={`px-4 py-2 text-sm font-medium border-b-2 transition whitespace-nowrap ${
-                          gecmisSekme === 'yoklamalar' ? 'border-[#344e41] text-[#344e41]' : 'border-transparent text-gray-500 hover:text-gray-700'
+                          gecmisSekme === 'yoklamalar' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
                         }`}
                       >
                         Geçmiş Yoklamalar ({gecmisYoklamalar.length})
                       </button>
                     </div>
 
-                    <div className="flex-1 overflow-auto p-6 bg-white">
+                    <div className="flex-1 overflow-auto p-6 bg-card">
                       {gecmisSekme === 'genelbakis' && (
                         <div className="space-y-5">
                           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -654,28 +655,28 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                               { etiket: 'Not Ortalaması', deger: gecmisNotOrtalamasi === null ? '—' : gecmisNotOrtalamasi.toFixed(1) },
                               { etiket: 'Katılım Oranı', deger: gecmisKatilimOrani === null ? '—' : `%${gecmisKatilimOrani.toFixed(1)}` },
                             ].map((kart) => (
-                              <div key={kart.etiket} className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
-                                <p className="text-xs font-medium text-gray-500">{kart.etiket}</p>
-                                <p className="mt-2 text-2xl font-semibold text-gray-900">{kart.deger}</p>
+                              <div key={kart.etiket} className="rounded-2xl border border-border bg-muted p-4">
+                                <p className="text-xs font-medium text-muted-foreground">{kart.etiket}</p>
+                                <p className="mt-2 text-2xl font-semibold text-foreground">{kart.deger}</p>
                               </div>
                             ))}
                           </div>
-                          <div className="overflow-x-auto rounded-2xl border border-gray-100">
+                          <div className="overflow-x-auto rounded-2xl border border-border">
                             <table className="w-full min-w-[640px] text-left text-sm">
-                              <thead className="bg-gray-50 text-gray-500">
+                              <thead className="bg-muted text-muted-foreground">
                                 <tr><th className="px-4 py-3">Sıra</th><th className="px-4 py-3">Öğrenci</th><th className="px-4 py-3 text-right">Not Ort.</th><th className="px-4 py-3 text-right">Katılım</th><th className="px-4 py-3 text-right">Genel</th></tr>
                               </thead>
-                              <tbody className="divide-y divide-gray-100">
+                              <tbody className="divide-y divide-border">
                                 {gecmisOgrenciOzetleri.map((ogrenci, index) => (
                                   <tr key={ogrenci.ogrenciId}>
-                                    <td className="px-4 py-3 text-gray-400">{index + 1}</td>
-                                    <td className="px-4 py-3 font-medium text-gray-800">{ogrenci.ad}</td>
+                                    <td className="px-4 py-3 text-muted-foreground">{index + 1}</td>
+                                    <td className="px-4 py-3 font-medium text-foreground">{ogrenci.ad}</td>
                                     <td className="px-4 py-3 text-right">{ogrenci.notOrtalamasi === null ? '—' : ogrenci.notOrtalamasi.toFixed(1)}</td>
-                                    <td className="px-4 py-3 text-right">{ogrenci.katilim === null ? '—' : `%${ogrenci.katilim.toFixed(1)}`} <span className="text-xs text-gray-400">({ogrenci.toplamYoklama})</span></td>
+                                    <td className="px-4 py-3 text-right">{ogrenci.katilim === null ? '—' : `%${ogrenci.katilim.toFixed(1)}`} <span className="text-xs text-muted-foreground">({ogrenci.toplamYoklama})</span></td>
                                     <td className="px-4 py-3 text-right font-semibold">{ogrenci.genel === null ? '—' : ogrenci.genel.toFixed(1)}</td>
                                   </tr>
                                 ))}
-                                {gecmisOgrenciOzetleri.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-gray-400">Bu arşivde analiz edilecek kayıt bulunmuyor.</td></tr>}
+                                {gecmisOgrenciOzetleri.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">Bu arşivde analiz edilecek kayıt bulunmuyor.</td></tr>}
                               </tbody>
                             </table>
                           </div>
@@ -683,9 +684,9 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                       )}
 
                       {gecmisSekme === 'notlar' && (
-                        gecmisNotlar.length === 0 ? <p className="text-center text-gray-400 mt-10">Bu sınıfa ait girilmiş not bulunmuyor.</p> : (
+                        gecmisNotlar.length === 0 ? <p className="text-center text-muted-foreground mt-10">Bu sınıfa ait girilmiş not bulunmuyor.</p> : (
                           <table className="w-full text-left text-sm">
-                            <thead className="bg-gray-50 text-gray-500 sticky top-0">
+                            <thead className="bg-muted text-muted-foreground sticky top-0">
                               <tr>
                                 <th className="py-3 px-4 font-medium border-b">Tarih</th>
                                 <th className="py-3 px-4 font-medium border-b">Ders</th>
@@ -694,10 +695,10 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                                 <th className="py-3 px-4 font-medium border-b text-right">Puan</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100">
+                            <tbody className="divide-y divide-border">
                               {gecmisNotlar.map((n, idx) => (
-                                <tr key={idx} className="hover:bg-gray-50">
-                                  <td className="py-3 px-4 text-gray-500">{new Date(n.tarih).toLocaleDateString('tr-TR')}</td>
+                                <tr key={idx} className="hover:bg-muted">
+                                  <td className="py-3 px-4 text-muted-foreground">{new Date(n.tarih).toLocaleDateString('tr-TR')}</td>
                                   <td className="py-3 px-4">{n.dersAd}</td>
                                   <td className="py-3 px-4">{n.baslik}</td>
                                   <td className="py-3 px-4">{n.ogrenciAdSoyad}</td>
@@ -710,9 +711,9 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                       )}
 
                       {gecmisSekme === 'yoklamalar' && (
-                        gecmisYoklamalar.length === 0 ? <p className="text-center text-gray-400 mt-10">Bu sınıfa ait yoklama kaydı bulunmuyor.</p> : (
+                        gecmisYoklamalar.length === 0 ? <p className="text-center text-muted-foreground mt-10">Bu sınıfa ait yoklama kaydı bulunmuyor.</p> : (
                           <table className="w-full text-left text-sm">
-                            <thead className="bg-gray-50 text-gray-500 sticky top-0">
+                            <thead className="bg-muted text-muted-foreground sticky top-0">
                               <tr>
                                 <th className="py-3 px-4 font-medium border-b">Tarih</th>
                                 <th className="py-3 px-4 font-medium border-b">Ders</th>
@@ -720,10 +721,10 @@ function SiniflarSekme({ programId, supabase, tema }: { programId: string, supab
                                 <th className="py-3 px-4 font-medium border-b text-right">Durum</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100">
+                            <tbody className="divide-y divide-border">
                               {gecmisYoklamalar.map((y, idx) => (
-                                <tr key={idx} className="hover:bg-gray-50">
-                                  <td className="py-3 px-4 text-gray-500">{new Date(y.tarih).toLocaleDateString('tr-TR')}</td>
+                                <tr key={idx} className="hover:bg-muted">
+                                  <td className="py-3 px-4 text-muted-foreground">{new Date(y.tarih).toLocaleDateString('tr-TR')}</td>
                                   <td className="py-3 px-4">{y.dersAd}</td>
                                   <td className="py-3 px-4">{y.ogrenciAdSoyad}</td>
                                   <td className="py-3 px-4 text-right">
@@ -1017,7 +1018,7 @@ function OgrencilerSekme({ programId, supabase, tema }: { programId: string, sup
         <div className={ui.cardHeader}>
           <div>
             <p className={ui.cardTitle}>Öğrenciler</p>
-            <p className="text-xs text-gray-400 mt-0.5">{ogrenciler.filter(o => o.aktif).length} kayıtlı öğrenci</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{ogrenciler.filter(o => o.aktif).length} kayıtlı öğrenci</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1050,21 +1051,21 @@ function OgrencilerSekme({ programId, supabase, tema }: { programId: string, sup
                   <th className={`${ui.tableHeadCell} px-6 py-3`}></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-border">
                 {gorunenOgrenciler.length === 0 && <tr><td colSpan={5} className="px-6 py-12 text-center text-sm text-muted-foreground">Aramana uygun öğrenci bulunamadı.</td></tr>}
                 {gorunenOgrenciler.map((o) => (
-                  <tr key={o.id} className={`hover:bg-gray-50/50 transition-colors ${!o.aktif ? 'opacity-50' : ''}`}>
+                  <tr key={o.id} className={`hover:bg-muted/50 transition-colors ${!o.aktif ? 'opacity-50' : ''}`}>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2.5">
                         {o.kullanicilar?.avatar_url ? (
                           <img src={o.kullanicilar.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover shrink-0" />
                         ) : (
-                          <div className="w-7 h-7 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center text-[10px] font-semibold shrink-0">
+                          <div className="w-7 h-7 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[10px] font-semibold shrink-0">
                             {(o.kullanicilar?.ad?.[0] || '') + (o.kullanicilar?.soyad?.[0] || '')}
                           </div>
                         )}
                         <div>
-                      <p className="text-sm font-medium text-gray-900">{o.kullanicilar?.ad} {o.kullanicilar?.soyad}</p>
+                      <p className="text-sm font-medium text-foreground">{o.kullanicilar?.ad} {o.kullanicilar?.soyad}</p>
                       <p className="mt-1 text-xs text-muted-foreground sm:hidden">{o.siniflar?.ad || 'Sınıf atanmamış'}</p>
                       {o.ders_sorumlulari?.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
@@ -1077,7 +1078,7 @@ function OgrencilerSekme({ programId, supabase, tema }: { programId: string, sup
                       </div>
                     </td>
                     <td className="px-6 py-4 hidden md:table-cell">
-                      <p className="text-sm text-gray-400">{o.kullanicilar?.email}</p>
+                      <p className="text-sm text-muted-foreground">{o.kullanicilar?.email}</p>
                     </td>
                     <td className="px-6 py-4 hidden md:table-cell">
                       <span className={ui.badgeGray}>{o.siniflar?.ad || '-'}</span>
@@ -1098,7 +1099,7 @@ function OgrencilerSekme({ programId, supabase, tema }: { programId: string, sup
                           </>
                         ) : (
                           <>
-                            <button onClick={() => ogrenciAktifEt(o)} className={tema === 'esma' ? "text-[#a53860] text-xs font-medium hover:text-[#a53860]/80" : "text-green-600 text-xs font-medium hover:text-green-800"}>Aktif Et</button>
+                            <button onClick={() => ogrenciAktifEt(o)} className={tema === 'esma' ? "text-primary text-xs font-medium hover:text-primary/80" : "text-green-600 text-xs font-medium hover:text-green-800"}>Aktif Et</button>
                             <button onClick={() => ogrenciKaliciSil(o)} className={ui.btnDanger}>Kalıcı Sil</button>
                           </>
                         )}
@@ -1193,7 +1194,7 @@ function OgrencilerSekme({ programId, supabase, tema }: { programId: string, sup
             >
               <div className={ui.modalHeader}>
                 <p className={ui.modalTitle}>Sorumluluk Ata</p>
-                <p className="text-xs text-gray-400 mt-0.5">{secilenOgrenci?.kullanicilar?.ad} {secilenOgrenci?.kullanicilar?.soyad}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{secilenOgrenci?.kullanicilar?.ad} {secilenOgrenci?.kullanicilar?.soyad}</p>
               </div>
               <div className={`${ui.modalBody} space-y-4`}>
                 <div>
@@ -1201,8 +1202,8 @@ function OgrencilerSekme({ programId, supabase, tema }: { programId: string, sup
                   {secilenOgrenci?.ders_sorumlulari?.length ? (
                     <div className="mt-2 space-y-2">
                       {secilenOgrenci.ders_sorumlulari.map((ds: any) => (
-                        <div key={ds.ders_id} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2">
-                          <span className="text-sm font-medium text-gray-700">{ds.dersler?.ad}</span>
+                        <div key={ds.ders_id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted px-3 py-2">
+                          <span className="text-sm font-medium text-foreground">{ds.dersler?.ad}</span>
                           <button type="button" onClick={() => void sorumlulukGeriAl(ds.ders_id)} className={ui.btnDanger}>Geri Al</button>
                         </div>
                       ))}
@@ -1242,7 +1243,7 @@ function OgrencilerSekme({ programId, supabase, tema }: { programId: string, sup
             >
               <div className={ui.modalHeader}>
                 <p className={ui.modalTitle}>Şifre Değiştir</p>
-                <p className="text-xs text-gray-400 mt-0.5">{sifreHedefOgrenci?.ad}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{sifreHedefOgrenci?.ad}</p>
               </div>
               <div className={ui.modalBody}>
                 <div>
@@ -1280,6 +1281,8 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
     ad: '', ogretmen_adi: '', aciklama: '', gun: '', saat: '', periyot: 'haftalik', baslangic_tarihi: ''
   })
 
+  const [okumaDersi, setOkumaDersi] = useState<any>(null)
+  const [ekGunler, setEkGunler] = useState<{ gun: string; saat: string }[]>([])
   const [iptalModalAcik, setIptalModalAcik] = useState(false)
   const [iptalDersi, setIptalDersi] = useState<any>(null)
   const [iptalGerekce, setIptalGerekce] = useState('')
@@ -1313,7 +1316,7 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
   }
 
   useEffect(() => { siniflarıYukle() }, [programId])
-  useEffect(() => { if (secilenSinif) dersleriYukle(secilenSinif.id) }, [secilenSinif])
+  useEffect(() => { setOkumaDersi(null); if (secilenSinif) dersleriYukle(secilenSinif.id) }, [secilenSinif])
 
   async function dersEkle() {
     if (!form.ad || !form.ogretmen_adi.trim() || !form.gun || !form.saat) {
@@ -1324,21 +1327,27 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
       toast('Haftalık olmayan dersler için başlangıç tarihi seçmen lazım!')
       return
     }
+    if (ekGunler.some(slot => !slot.gun || !slot.saat) || new Set([form.gun, ...ekGunler.map(slot => slot.gun)]).size !== ekGunler.length + 1) {
+      toast.error('Her gün için bir saat seç ve aynı günü tekrar ekleme.'); return
+    }
     setKaydediyor(true)
-    await supabase.from('dersler').insert({
+    const { error } = await supabase.from('dersler').insert({
       sinif_id: secilenSinif.id,
       ad: form.ad,
       ogretmen_adi: form.ogretmen_adi.trim(),
       aciklama: form.aciklama,
       gun: form.gun,
+      program: [{ gun: form.gun, saat: form.saat }, ...ekGunler],
       saat: form.saat,
       periyot: form.periyot,
       baslangic_tarihi: form.periyot !== 'haftalik' ? form.baslangic_tarihi : null,
       aktif: true
     })
+    setKaydediyor(false)
+    if (error) { toast.error('Ders kaydedilemedi.'); return }
+    setEkGunler([])
     setForm({ ad: '', ogretmen_adi: '', aciklama: '', gun: '', saat: '', periyot: 'haftalik', baslangic_tarihi: '' })
     setModalAcik(false)
-    setKaydediyor(false)
     dersleriYukle(secilenSinif.id)
   }
 
@@ -1399,12 +1408,12 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
     { value: 'ayda1', label: 'Ayda bir' },
   ]
 
-  if (yukleniyor) return <p className="text-gray-500">Yükleniyor...</p>
+  if (yukleniyor) return <p className="text-muted-foreground">Yükleniyor...</p>
 
   return (
     <div>
       {siniflar.length === 0 ? (
-        <div className="bg-white rounded-xl p-6 text-amber-600">
+        <div className="bg-card rounded-xl p-6 text-amber-600">
           Önce Sınıflar sekmesinden bir sınıf oluştur!
         </div>
       ) : (
@@ -1451,16 +1460,16 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
                     <th className={`${ui.tableHeadCell} px-4 py-3`}>İşlem</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-border">
                   {dersler.map((d) => (
-                    <tr key={d.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm font-medium text-gray-800">{d.ad}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500">{d.gun}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500">{d.saat}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500">
+                    <tr key={d.id} className="hover:bg-muted">
+                      <td className="px-4 py-3 text-sm font-medium text-foreground">{d.ad}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{d.program?.length ? d.program.map((slot: any) => `${slot.gun} ${slot.saat}`).join(', ') : d.gun}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{d.saat}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
                         {periyotlar.find(p => p.value === d.periyot)?.label || d.periyot}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-500">
+                      <td className="px-4 py-3 text-sm text-muted-foreground">
                         {d.ogretmen_adi || <span className="text-amber-500">Belirtilmedi</span>}
                       </td>
                       <td className="px-4 py-3">
@@ -1477,6 +1486,7 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
                           >
                             Telafi Ekle
                           </button>
+                          <button onClick={() => setOkumaDersi(d)} className="text-primary text-xs font-medium">Okuma planı</button>
                           <button
                             onClick={() => dersSil(d.id)}
                             className={ui.btnDanger}
@@ -1494,6 +1504,11 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
           </div>
         </>
       )}
+
+      {okumaDersi && <div className="mt-4 space-y-2">
+        <button type="button" onClick={() => setOkumaDersi(null)} className={ui.btnSecondary}>Okuma planını kapat</button>
+        <LessonReadingEditor key={okumaDersi.id} lesson={okumaDersi} supabase={supabase} />
+      </div>}
 
       <AnimatePresence>
         {modalAcik && (
@@ -1544,6 +1559,14 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
                       className={`${ui.select} w-full`} />
                   </div>
                 </div>
+                {ekGunler.map((slot, index) => <div key={index} className="flex gap-2">
+                  <select aria-label={`Ek gün ${index + 1}`} value={slot.gun} onChange={e => setEkGunler(rows => rows.map((row, i) => i === index ? { ...row, gun: e.target.value } : row))} className={ui.select}>
+                    <option value="">Gün seç...</option>{gunler.map(g => <option key={g}>{g}</option>)}
+                  </select>
+                  <input aria-label={`Ek saat ${index + 1}`} type="time" value={slot.saat} onChange={e => setEkGunler(rows => rows.map((row, i) => i === index ? { ...row, saat: e.target.value } : row))} className={ui.select} />
+                  <button type="button" onClick={() => setEkGunler(rows => rows.filter((_, i) => i !== index))}>Kaldır</button>
+                </div>)}
+                <button type="button" className={ui.btnSecondary} onClick={() => setEkGunler(rows => [...rows, { gun: '', saat: '' }])}>Gün ve saat ekle</button>
                 <div>
                   <label className={ui.label}>Periyot</label>
                   <select value={form.periyot} onChange={(e) => setForm({...form, periyot: e.target.value})}
@@ -1586,7 +1609,7 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
             >
               <div className={ui.modalHeader}>
                 <p className={ui.modalTitle}>Ders İptal Et</p>
-                <p className="text-sm text-gray-500 mt-0.5">{iptalDersi?.ad}</p>
+                <p className="text-sm text-muted-foreground mt-0.5">{iptalDersi?.ad}</p>
               </div>
               <div className={`${ui.modalBody} space-y-3`}>
                 <div>
@@ -1629,7 +1652,7 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
             >
               <div className={ui.modalHeader}>
                 <p className={ui.modalTitle}>Telafi Dersi Ekle</p>
-                <p className="text-sm text-gray-500 mt-0.5">{telafiDersi?.ad}</p>
+                <p className="text-sm text-muted-foreground mt-0.5">{telafiDersi?.ad}</p>
               </div>
               <div className={`${ui.modalBody} space-y-3`}>
                 <div>
@@ -1781,7 +1804,7 @@ function HocalarSekme({ programId, supabase }: { programId: string, supabase: an
     })
   }
 
-  if (yukleniyor) return <p className="text-gray-500">Yükleniyor...</p>
+  if (yukleniyor) return <p className="text-muted-foreground">Yükleniyor...</p>
 
   return (
     <div>
@@ -1799,13 +1822,13 @@ function HocalarSekme({ programId, supabase }: { programId: string, supabase: an
         {hocalar.length === 0 ? (
           <div className={ui.cardEmpty}>Henüz hoca eklenmemiş</div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-border">
             {hocalar.map((h) => (
               <div key={h.id} className="p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-2">
                   <div>
-                    <p className="font-medium text-gray-800">{h.ad} {h.soyad}</p>
-                    <p className="text-sm text-gray-500">{h.email}</p>
+                    <p className="font-medium text-foreground">{h.ad} {h.soyad}</p>
+                    <p className="text-sm text-muted-foreground">{h.email}</p>
                   </div>
                   <div className="flex gap-2 flex-wrap">
                     <button
@@ -1919,7 +1942,7 @@ function HocalarSekme({ programId, supabase }: { programId: string, supabase: an
             >
               <div className={ui.modalHeader}>
                 <p className={ui.modalTitle}>Ders Ata</p>
-                <p className="text-sm text-gray-500 mt-0.5">{secilenHoca?.ad} {secilenHoca?.soyad}</p>
+                <p className="text-sm text-muted-foreground mt-0.5">{secilenHoca?.ad} {secilenHoca?.soyad}</p>
               </div>
               <div className={ui.modalBody}>
                 <label className={ui.label}>Ders Seç</label>
@@ -2068,13 +2091,13 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
     { value: 'izinli', label: 'İzinli', renk: 'bg-blue-100 text-blue-700 border-blue-300' },
   ]
 
-  if (yukleniyor) return <p className="text-gray-500">Yükleniyor...</p>
+  if (yukleniyor) return <p className="text-muted-foreground">Yükleniyor...</p>
 
   return (
     <div className="space-y-4">
       <div className={`${ui.card} p-4 flex flex-wrap gap-4`}>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Sınıf</label>
+          <label className="block text-xs text-muted-foreground mb-1">Sınıf</label>
           <select
             value={secilenSinif?.id || ''}
             onChange={(e) => {
@@ -2087,7 +2110,7 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
           </select>
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Ders</label>
+          <label className="block text-xs text-muted-foreground mb-1">Ders</label>
           <select
             value={secilenDers?.id || ''}
             onChange={(e) => {
@@ -2100,7 +2123,7 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
           </select>
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Tarih</label>
+          <label className="block text-xs text-muted-foreground mb-1">Tarih</label>
           <input
             type="date"
             value={tarih}
@@ -2127,15 +2150,15 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
         {ogrenciler.length === 0 ? (
           <div className={ui.cardEmpty}>Bu sınıfta öğrenci yok</div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-border">
             {ogrenciler.map((o) => (
               <div key={o.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
-                  <span className="text-sm font-medium text-gray-800">
+                  <span className="text-sm font-medium text-foreground">
                     {o.kullanicilar?.ad} {o.kullanicilar?.soyad}
                   </span>
                   {mevcutYoklamalar.find(y => y.ogrenci_id === o.id) && (
-                    <span className="ml-2 text-xs text-gray-400">kaydedildi</span>
+                    <span className="ml-2 text-xs text-muted-foreground">kaydedildi</span>
                   )}
                 </div>
                 <div className="flex gap-1 flex-wrap">
@@ -2146,7 +2169,7 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
                       className={`text-xs px-2 py-1 rounded-lg border transition ${
                         yoklamalar[o.id] === d.value
                           ? d.renk + ' font-medium'
-                          : 'border-gray-200 text-gray-400 hover:bg-gray-50'
+                          : 'border-border text-muted-foreground hover:bg-muted'
                       }`}
                     >
                       {d.label}
@@ -2309,20 +2332,20 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
     }
   }
 
-  if (yukleniyor) return <p className="text-gray-500">Yükleniyor...</p>
+  if (yukleniyor) return <p className="text-muted-foreground">Yükleniyor...</p>
 
   return (
     <div className="space-y-4">
       <div className={`${ui.card} p-4 flex flex-wrap gap-4`}>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Sınıf</label>
+          <label className="block text-xs text-muted-foreground mb-1">Sınıf</label>
           <select value={secilenSinif?.id || ''} onChange={(e) => setSecilenSinif(siniflar.find(s => s.id === e.target.value))}
             className={ui.select}>
             {siniflar.map(s => <option key={s.id} value={s.id}>{s.ad}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Ders</label>
+          <label className="block text-xs text-muted-foreground mb-1">Ders</label>
           <select value={secilenDers?.id || ''} onChange={(e) => { setSecilenDers(dersler.find(d => d.id === e.target.value)); setSecilenSinav(null) }}
             className={ui.select}>
             {dersler.map(d => <option key={d.id} value={d.id}>{d.ad}</option>)}
@@ -2362,16 +2385,16 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
               {sinavlar.length === 0 ? (
                 <div className={ui.cardEmpty}>Henüz sınav eklenmemiş</div>
               ) : (
-                <div className="divide-y divide-gray-100">
+                <div className="divide-y divide-border">
                   {sinavlar.map((s) => (
                     <div key={s.id} className="p-4">
                       <div className="flex items-center justify-between">
-                        <p className="font-medium text-gray-800">{s.baslik}</p>
-                        <span className="text-xs text-gray-400">{new Date(s.tarih).toLocaleDateString('tr-TR')}</span>
+                        <p className="font-medium text-foreground">{s.baslik}</p>
+                        <span className="text-xs text-muted-foreground">{new Date(s.tarih).toLocaleDateString('tr-TR')}</span>
                       </div>
-                      {s.saat && <p className="text-sm text-gray-500 mt-1">Saat: {s.saat}</p>}
-                      {s.konum && <p className="text-sm text-gray-500">Konum: {s.konum}</p>}
-                      {s.aciklama && <p className="text-sm text-gray-400 mt-1">{s.aciklama}</p>}
+                      {s.saat && <p className="text-sm text-muted-foreground mt-1">Saat: {s.saat}</p>}
+                      {s.konum && <p className="text-sm text-muted-foreground">Konum: {s.konum}</p>}
+                      {s.aciklama && <p className="text-sm text-muted-foreground mt-1">{s.aciklama}</p>}
                     </div>
                   ))}
                 </div>
@@ -2381,7 +2404,7 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
 
           {sekme === 'not_giris' && (
             <div className={ui.card}>
-              <div className="p-4 border-b border-gray-100">
+              <div className="p-4 border-b border-border">
                 <p className={`${ui.cardTitle} mb-3`}>Not Girişi</p>
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
@@ -2400,10 +2423,10 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
               {ogrenciler.length === 0 ? (
                 <div className={ui.cardEmpty}>Bu sınıfta öğrenci yok</div>
               ) : (
-                <div className="divide-y divide-gray-100">
+                <div className="divide-y divide-border">
                   {ogrenciler.map((o) => (
                     <div key={o.id} className="px-4 py-3 flex items-center justify-between">
-                      <span className="text-sm font-medium text-gray-800">
+                      <span className="text-sm font-medium text-foreground">
                         {o.kullanicilar?.ad} {o.kullanicilar?.soyad}
                       </span>
                       <input type="number" min="0" max="100"
@@ -2436,15 +2459,15 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
                     <div key={grup.baslik + grup.tarih} className={ui.card}>
                       <div className={ui.cardHeader}>
                         <p className={ui.cardTitle}>{grup.baslik}</p>
-                        <span className="text-xs text-gray-400">{grup.tarih}</span>
+                        <span className="text-xs text-muted-foreground">{grup.tarih}</span>
                       </div>
-                      <div className="divide-y divide-gray-100">
+                      <div className="divide-y divide-border">
                         {grup.notlar.map((n: any) => (
                           <div key={n.id} className="px-4 py-3 flex items-center justify-between">
-                            <span className="text-sm text-gray-700">
+                            <span className="text-sm text-foreground">
                              {n.ogrenciler?.kullanicilar?.ad} {n.ogrenciler?.kullanicilar?.soyad}
                             </span>
-                            <span className="text-sm font-medium text-gray-800">{n.puan}</span>
+                            <span className="text-sm font-medium text-foreground">{n.puan}</span>
                           </div>
                         ))}
                       </div>
@@ -2701,20 +2724,20 @@ function OdevlerSekmesi({ programId, supabase }: { programId: string, supabase: 
     })
   }
 
-  if (yukleniyor) return <p className="text-gray-500">Yükleniyor...</p>
+  if (yukleniyor) return <p className="text-muted-foreground">Yükleniyor...</p>
 
   return (
     <div className="space-y-4">
       <div className={`${ui.card} p-4 flex flex-wrap gap-4`}>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Sınıf</label>
+          <label className="block text-xs text-muted-foreground mb-1">Sınıf</label>
           <select value={secilenSinif?.id || ''} onChange={(e) => setSecilenSinif(siniflar.find(s => s.id === e.target.value))}
             className={ui.select}>
             {siniflar.map(s => <option key={s.id} value={s.id}>{s.ad}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-xs text-gray-500 mb-1">Ders</label>
+          <label className="block text-xs text-muted-foreground mb-1">Ders</label>
           <select value={secilenDers?.id || ''} onChange={(e) => setSecilenDers(dersler.find(d => d.id === e.target.value))}
             className={ui.select}>
             {dersler.map(d => <option key={d.id} value={d.id}>{d.ad}</option>)}
@@ -2734,21 +2757,21 @@ function OdevlerSekmesi({ programId, supabase }: { programId: string, supabase: 
         ) : odevler.length === 0 ? (
           <div className={ui.cardEmpty}>Henüz ödev eklenmemiş</div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-border">
             {odevler.map((o) => (
               <div key={o.id} className="p-4 flex items-start justify-between gap-3">
                 <div className="flex-1">
-                  <p className="font-medium text-gray-800">{o.baslik}</p>
-                  <p className="text-sm text-gray-500 mt-1">
+                  <p className="font-medium text-foreground">{o.baslik}</p>
+                  <p className="text-sm text-muted-foreground mt-1">
                     {o.tur === 'kitap_muzakeresi' ? 'Kitap Müzakeresi' : o.tur === 'makale' ? 'Makale' : 'Diğer'} · {o.donem}
                   </p>
                   {o.son_teslim_tarihi && (
-                    <p className={`text-xs mt-1 ${new Date(o.son_teslim_tarihi) < new Date() ? 'text-red-500 font-medium' : 'text-gray-400'}`}>
+                    <p className={`text-xs mt-1 ${new Date(o.son_teslim_tarihi) < new Date() ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
                       {new Date(o.son_teslim_tarihi) < new Date() ? '⚠ Süresi geçti — ' : ''}
                       Son teslim: {new Date(o.son_teslim_tarihi).toLocaleDateString('tr-TR')}
                     </p>
                   )}
-                  {o.aciklama && <p className="text-sm text-gray-400 mt-1">{o.aciklama}</p>}
+                  {o.aciklama && <p className="text-sm text-muted-foreground mt-1">{o.aciklama}</p>}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <button onClick={() => teslimleriAc(o)} className={ui.btnGhost}>
@@ -2778,7 +2801,7 @@ function OdevlerSekmesi({ programId, supabase }: { programId: string, supabase: 
             >
               <div className={ui.modalHeader}>
                 <p className={ui.modalTitle}>Ödev Ekle</p>
-                <p className="text-xs text-gray-400 mt-0.5">{secilenDers?.ad}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{secilenDers?.ad}</p>
               </div>
               <div className={`${ui.modalBody} space-y-3`}>
                 <div>
@@ -2845,35 +2868,35 @@ function OdevlerSekmesi({ programId, supabase }: { programId: string, supabase: 
               <div className={ui.modalHeader}>
                 <div className="flex items-center justify-between">
                   <p className={ui.modalTitle}>{aktifOdev?.baslik} — Teslimler</p>
-                  <button onClick={() => setTeslimModalAcik(false)} className="text-gray-400 hover:text-gray-600">✕</button>
+                  <button onClick={() => setTeslimModalAcik(false)} className="text-muted-foreground hover:text-muted-foreground">✕</button>
                 </div>
               </div>
 
               <div className={ui.modalBody}>
                 {teslimYukleniyor ? (
-                  <p className="text-gray-500">Yükleniyor...</p>
+                  <p className="text-muted-foreground">Yükleniyor...</p>
                 ) : teslimler.length === 0 ? (
-                  <p className="text-gray-500">Henüz teslim yok.</p>
+                  <p className="text-muted-foreground">Henüz teslim yok.</p>
                 ) : (
                   <div className="space-y-4">
                     {teslimler.map((t) => (
-                      <div key={t.ogrenci_id} className="border border-gray-200 rounded-xl p-4">
+                      <div key={t.ogrenci_id} className="border border-border rounded-xl p-4">
                         <div className="flex justify-between items-start mb-2">
                           <div>
                             <p className="font-medium">{t.ogrenciAdi}</p>
                           </div>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm text-muted-foreground">
                             {new Date(t.teslim_tarihi).toLocaleDateString('tr-TR')}
                           </p>
                         </div>
 
                         <details className="mb-3">
-                          <summary className="cursor-pointer text-sm text-[#344e41]">Metni görüntüle</summary>
+                          <summary className="cursor-pointer text-sm text-primary">Metni görüntüle</summary>
                           <iframe
                             title="Ödev teslim metni"
                             sandbox=""
                             referrerPolicy="no-referrer"
-                            className="w-full h-80 mt-2 border-t bg-white"
+                            className="w-full h-80 mt-2 border-t bg-card"
                             srcDoc={'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; form-action \'none\';">' + (t.icerik_html || '')}
                           />
                         </details>
@@ -2930,7 +2953,7 @@ function DuyurularSekmesi({ programId, supabase, kullanici }: { programId: strin
     if (!programId) return
     const { data } = await supabase
       .from('duyurular')
-      .select('*, kullanicilar!duyurular_yayinlayan_id_fkey (ad, soyad), hedef_kullanici:kullanicilar!duyurular_hedef_kullanici_id_fkey (ad, soyad), duyuru_okumalari (kullanici_id, okundu_tarihi, kullanicilar!duyuru_okumalari_kullanici_id_fkey (ad, soyad))')
+      .select('id, program_id, baslik, icerik, olusturulma_tarihi, hedef_tipi, hedef_sinif_id, hedef_kullanici_id, hedef_kullanici:kullanicilar!duyurular_hedef_kullanici_id_fkey (ad, soyad), duyuru_okumalari (kullanici_id, okundu_tarihi, kullanicilar!duyuru_okumalari_kullanici_id_fkey (ad, soyad))')
       .eq('program_id', programId)
       .order('olusturulma_tarihi', { ascending: false })
     setDuyurular(data || [])
@@ -3051,7 +3074,7 @@ function DuyurularSekmesi({ programId, supabase, kullanici }: { programId: strin
     })
   }
 
-  if (yukleniyor) return <p className="text-gray-500">Yükleniyor...</p>
+  if (yukleniyor) return <p className="text-muted-foreground">Yükleniyor...</p>
 
   return (
     <div>
@@ -3069,15 +3092,15 @@ function DuyurularSekmesi({ programId, supabase, kullanici }: { programId: strin
         {duyurular.length === 0 ? (
           <div className={ui.cardEmpty}>Henüz duyuru eklenmemiş</div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-border">
             {duyurular.map((d) => (
               <div key={d.id} className="p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
-                    <h3 className="font-medium text-gray-800 mb-1">{d.baslik}</h3>
-                    <p className="text-sm text-gray-600 whitespace-pre-wrap">{d.icerik}</p>
-                    <p className="text-xs text-gray-400 mt-2">
-                      {d.kullanicilar?.ad} {d.kullanicilar?.soyad} — {new Date(d.olusturulma_tarihi).toLocaleDateString('tr-TR')}
+                    <h3 className="font-medium text-foreground mb-1">{d.baslik}</h3>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">{d.icerik}</p>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {new Date(d.olusturulma_tarihi).toLocaleDateString('tr-TR')}
                     </p>
                     {(() => {
                       const alicilar = duyuruAlicilari(d)
@@ -3085,25 +3108,25 @@ function DuyurularSekmesi({ programId, supabase, kullanici }: { programId: strin
                       const okunmayanlar = alicilar.filter((alici: any) => !okuyanIdleri.has(alici.kullanici_id))
                       const detayAcik = acikOkunmaDetayi === d.id
                       return (
-                        <div className="mt-3 rounded-xl border border-gray-100 bg-gray-50 p-3">
+                        <div className="mt-3 rounded-xl border border-border bg-muted p-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <p className="text-xs font-medium text-gray-700">Gönderilen: {duyuruHedefi(d)}</p>
-                              <p className="mt-1 text-xs text-gray-500">Okundu: {d.duyuru_okumalari?.length || 0}/{alicilar.length}</p>
+                              <p className="text-xs font-medium text-foreground">Gönderilen: {duyuruHedefi(d)}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">Okundu: {d.duyuru_okumalari?.length || 0}/{alicilar.length}</p>
                             </div>
                             <button type="button" onClick={() => setAcikOkunmaDetayi(detayAcik ? null : d.id)} className={ui.btnGhost}>{detayAcik ? 'Detayı Kapat' : 'Okunma Detayı'}</button>
                           </div>
                           {detayAcik && (
-                            <div className="mt-3 grid gap-3 border-t border-gray-200 pt-3 sm:grid-cols-2">
+                            <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
                               <div>
                                 <p className="text-xs font-semibold text-green-700">Okuyanlar</p>
-                                <p className="mt-1 text-xs leading-5 text-gray-600">
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
                                   {(d.duyuru_okumalari || []).map((okuma: any) => `${okuma.kullanicilar?.ad || ''} ${okuma.kullanicilar?.soyad || ''}`.trim()).filter(Boolean).join(', ') || 'Henüz okuyan yok'}
                                 </p>
                               </div>
                               <div>
                                 <p className="text-xs font-semibold text-amber-700">Okumayanlar</p>
-                                <p className="mt-1 text-xs leading-5 text-gray-600">
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
                                   {okunmayanlar.map((alici: any) => `${alici.kullanicilar?.ad || ''} ${alici.kullanicilar?.soyad || ''}`.trim()).filter(Boolean).join(', ') || 'Herkes okudu'}
                                 </p>
                               </div>
@@ -3376,29 +3399,29 @@ function GenelBakisSekmesi({ programId, supabase, tema }: { programId: string, s
     return gun
   })
 
-  if (yukleniyor) return <p className="text-gray-500">Yükleniyor...</p>
+  if (yukleniyor) return <p className="text-muted-foreground">Yükleniyor...</p>
 
   return (
     <div className={`${ui.card} p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <p className={ui.cardTitle}>Devam Trendi</p>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
+          <div className="flex gap-1 bg-muted rounded-lg p-1">
             {[{ id: 'sinif', ad: 'Sınıf' }, { id: 'ogrenci', ad: 'Öğrenci' }, { id: 'ders', ad: 'Ders' }].map((g) => (
               <button key={g.id} onClick={() => { setGruplama(g.id as any); setGorunum('ozet') }}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition ${gruplama === g.id ? 'bg-white shadow-sm text-gray-800' : 'text-gray-500'}`}>
+                className={`px-3 py-1 rounded-md text-xs font-medium transition ${gruplama === g.id ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>
                 {g.ad}
               </button>
             ))}
           </div>
           {gruplama !== 'ogrenci' && (
-            <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
+            <div className="flex gap-1 bg-muted rounded-lg p-1">
               <button onClick={() => setGorunum('ozet')}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition ${gorunum === 'ozet' ? 'bg-white shadow-sm text-gray-800' : 'text-gray-500'}`}>
+                className={`px-3 py-1 rounded-md text-xs font-medium transition ${gorunum === 'ozet' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>
                 Özet
               </button>
               <button onClick={() => setGorunum('detay')}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition ${gorunum === 'detay' ? 'bg-white shadow-sm text-gray-800' : 'text-gray-500'}`}>
+                className={`px-3 py-1 rounded-md text-xs font-medium transition ${gorunum === 'detay' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}>
                 Detaylı
               </button>
             </div>
@@ -3444,7 +3467,7 @@ function GenelBakisSekmesi({ programId, supabase, tema }: { programId: string, s
             <div className={ui.cardEmpty}>Ders bazında yoklama verisi yok</div>
           ) : (
             <>
-              <p className="mb-3 text-xs text-gray-500">Her sütunun üzerindeki sayı, o dersteki durumun yüzdesidir.</p>
+              <p className="mb-3 text-xs text-muted-foreground">Her sütunun üzerindeki sayı, o dersteki durumun yüzdesidir.</p>
               <div className="overflow-x-auto pb-2">
                 <div style={{ minWidth: Math.max(760, sinifDetayVeri.length * 150) }}>
                   <ResponsiveContainer width="100%" height={380}>
@@ -3479,10 +3502,10 @@ function GenelBakisSekmesi({ programId, supabase, tema }: { programId: string, s
         !secilenOgrenciId ? <div className={ui.cardEmpty}>Bir öğrenci seç</div> :
         ogrenciDersVeri.length === 0 ? <div className={ui.cardEmpty}>Bu öğrenci için veri yok</div> : (
           <>
-            <p className="text-xs text-gray-500 mb-3">
+            <p className="text-xs text-muted-foreground mb-3">
               Toplam Ders Sayısı: {ogrenciToplam} — %{ogrenciOzetYuzde('katildi')} Devam, %{ogrenciOzetYuzde('gec')} Geç Katıldı, %{ogrenciOzetYuzde('izinli')} Mazeret, %{ogrenciOzetYuzde('katilmadi')} Katılmadı
             </p>
-            <p className="text-xs text-gray-400 mb-2">Katılım: devam + geç katılma. Tarih detayı için bir sütuna tıkla.</p>
+            <p className="text-xs text-muted-foreground mb-2">Katılım: devam + geç katılma. Tarih detayı için bir sütuna tıkla.</p>
             <div className="overflow-x-auto pb-2">
               <div style={{ minWidth: Math.max(640, ogrenciDersVeri.length * 130) }}>
                 <ResponsiveContainer width="100%" height={330}>
@@ -3506,7 +3529,7 @@ function GenelBakisSekmesi({ programId, supabase, tema }: { programId: string, s
               </div>
             </div>
 
-            <p className="mt-5 mb-2 text-xs font-medium text-gray-600">Ders bazında durum sayıları</p>
+            <p className="mt-5 mb-2 text-xs font-medium text-muted-foreground">Ders bazında durum sayıları</p>
             <div className="overflow-x-auto pb-2">
               <div style={{ minWidth: Math.max(640, ogrenciDersVeri.length * 150) }}>
                 <ResponsiveContainer width="100%" height={340}>
@@ -3545,18 +3568,18 @@ function GenelBakisSekmesi({ programId, supabase, tema }: { programId: string, s
                 katilmadi: { ad: 'Katılmadı', renk: 'text-red-600' },
               }
               return (
-                <div className="mt-4 border border-gray-200 rounded-lg overflow-hidden">
-                  <div className="px-4 py-2 bg-gray-50 flex items-center justify-between">
-                    <p className="text-sm font-medium text-gray-700">{dersAdi} — Tarih Detayı</p>
-                    <button onClick={() => setDetayDersId('')} className="text-xs text-gray-400 hover:text-gray-600">Kapat</button>
+                <div className="mt-4 border border-border rounded-lg overflow-hidden">
+                  <div className="px-4 py-2 bg-muted flex items-center justify-between">
+                    <p className="text-sm font-medium text-foreground">{dersAdi} — Tarih Detayı</p>
+                    <button onClick={() => setDetayDersId('')} className="text-xs text-muted-foreground hover:text-muted-foreground">Kapat</button>
                   </div>
                   {kayitlar.length === 0 ? (
-                    <p className="p-4 text-sm text-gray-400">Bu derse ait kayıt yok</p>
+                    <p className="p-4 text-sm text-muted-foreground">Bu derse ait kayıt yok</p>
                   ) : (
-                    <div className="divide-y divide-gray-100">
+                    <div className="divide-y divide-border">
                       {kayitlar.map((k: any, i: number) => (
                         <div key={i} className="px-4 py-2 flex items-center justify-between text-sm">
-                          <span className="text-gray-600">{new Date(k.tarih).toLocaleDateString('tr-TR')}</span>
+                          <span className="text-muted-foreground">{new Date(k.tarih).toLocaleDateString('tr-TR')}</span>
                           <span className={`font-medium ${durumEtiket[k.durum]?.renk}`}>{durumEtiket[k.durum]?.ad}</span>
                         </div>
                       ))}

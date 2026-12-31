@@ -1,5 +1,6 @@
 'use client'
 
+import { ThemeControl } from '@/components/theme-control'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, ChevronRight, KeyRound, LogOut, MoreHorizontal, X, type LucideIcon } from 'lucide-react'
@@ -51,11 +52,11 @@ export function WorkspaceShell({ role, name, context, selector, items, active, o
   return (
     <MotionConfig reducedMotion="user">
       <div className="workspace min-h-svh">
-        <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-white focus:p-4">İçeriğe geç</a>
-        <aside className="workspace-sidebar fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border/70 bg-white/90 p-5 lg:flex">
+        <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-card focus:p-4">İçeriğe geç</a>
+        <aside className="workspace-sidebar fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border/70 bg-card/90 p-5 lg:flex">
           <div className="mb-10 flex items-center gap-3 px-2 pt-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/sv-logo.png" alt="" className="size-9 object-contain brightness-0" />
+            <img src="/sv-logo.png" alt="" className="size-9 object-contain brightness-0 dark:invert" />
             <div><p className="text-sm font-semibold tracking-tight">Siyer Vakfı</p><p className="mt-1 text-[10px] tracking-[0.16em] text-muted-foreground">ÖĞRENCİ BİLGİ SİSTEMİ</p></div>
           </div>
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{role} alanı</p>
@@ -68,10 +69,11 @@ export function WorkspaceShell({ role, name, context, selector, items, active, o
           <div className="mt-6 rounded-2xl border border-primary/10 bg-primary/5 p-4"><p className="text-xs font-semibold text-primary"> </p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Siyer Vakfı eğitim programları</p></div>
         </aside>
         <div className="lg:pl-60">
-          <header className="flex min-h-[76px] items-center justify-between gap-3 border-b border-border/60 bg-white/70 px-4 sm:px-8">
+          <header className="flex min-h-[76px] items-center justify-between gap-3 border-b border-border/60 bg-card/70 px-4 sm:px-8">
             <div className="min-w-0"><p className="flex items-center gap-2 text-xs text-muted-foreground">{role} paneli <ChevronRight className="size-3" /><span className="truncate text-foreground">{current?.ad}</span></p><p className="mt-1 truncate text-xs font-medium text-primary">{context}</p></div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <div className="mr-3 hidden text-right sm:block"><p className="max-w-48 truncate text-sm font-medium">{name}</p><p className="text-[11px] text-muted-foreground">{role}</p></div>
+              <ThemeControl />
               <a href="/sifre-degistir" aria-label="Şifre değiştir" title="Şifre değiştir" className="workspace-icon-button"><KeyRound className="size-4" /></a>
               <button onClick={onLogout} aria-label="Çıkış yap" title="Çıkış yap" className="workspace-icon-button hover:text-destructive"><LogOut className="size-4" /></button>
             </div>
@@ -89,11 +91,11 @@ export function WorkspaceShell({ role, name, context, selector, items, active, o
         </div>
         <div ref={menuRef} className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md lg:hidden">
           <AnimatePresence>
-            {moreOpen && <motion.div id="workspace-more" initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : 8 }} transition={{ duration: 0.18 }} className="mb-2 grid max-h-[60dvh] grid-cols-3 gap-2 overflow-y-auto rounded-3xl border border-border bg-white p-3 shadow-xl">
+            {moreOpen && <motion.div id="workspace-more" initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : 8 }} transition={{ duration: 0.18 }} className="mb-2 grid max-h-[60dvh] grid-cols-3 gap-2 overflow-y-auto rounded-3xl border border-border bg-card p-3 shadow-xl">
               {extra.map(item => <button key={item.id} onClick={() => select(item.id)} aria-current={active === item.id ? 'page' : undefined} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl p-2 text-xs ${active === item.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`}><item.ikon className="size-5" />{item.ad}</button>)}
             </motion.div>}
           </AnimatePresence>
-          <nav aria-label={`${role} mobil menüsü`} className="flex rounded-[24px] border border-white bg-white/95 p-1.5 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.2)] backdrop-blur-xl">
+          <nav aria-label={`${role} mobil menüsü`} className="flex rounded-[24px] border border-border bg-card/95 p-1.5 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.2)] backdrop-blur-xl">
             {primary.map(item => <button key={item.id} onClick={() => select(item.id)} aria-current={active === item.id ? 'page' : undefined} className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[18px] text-[10px] sm:text-xs ${active === item.id ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>
               {active === item.id && <motion.span layoutId="workspace-mobile-active" className="absolute inset-0 rounded-[18px] bg-primary/10" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
               <item.ikon className="relative size-5" /><span className="relative">{item.ad}</span>

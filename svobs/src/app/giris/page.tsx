@@ -1,5 +1,6 @@
 'use client'
 
+import { loginDestination } from '@/lib/login-destination'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 export default function GirisPage() {
+  const [oturumDurumu, setOturumDurumu] = useState<'checking' | 'form' | 'redirecting'>('checking')
   const [email, setEmail] = useState('')
   const [sifre, setSifre] = useState('')
   const [hata, setHata] = useState('')
@@ -19,75 +21,53 @@ export default function GirisPage() {
   useEffect(() => {
     let aktif = true
     async function mevcutOturumuAc() {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!aktif || !session?.user) return
-      const { data: kullanici } = await supabase.from('kullanicilar').select('rol').eq('id', session.user.id).single()
-      if (!aktif || !kullanici) return
-      if (kullanici.rol === 'super_admin' || kullanici.rol === 'program_admin') router.replace('/admin')
-      if (kullanici.rol === 'ogrenci') router.replace('/ogrenci')
+      try {
+        const { data: { user }, error } = await supabase.auth.getUser()
+        if (!aktif) return
+        if (!user) {
+          if (error && error.name !== 'AuthSessionMissingError') setHata('Kayıtlı oturum doğrulanamadı. Yeniden giriş yapabilirsin.')
+          setOturumDurumu('form')
+          return
+        }
+        const destination = await loginDestination(supabase, user.id)
+        if (!aktif) return
+        if (destination.path) {
+          setOturumDurumu('redirecting')
+          router.replace(destination.path)
+          return
+        }
+        if (destination.invalid) await supabase.auth.signOut({ scope: 'local' })
+        if (aktif) { setHata(destination.error); setOturumDurumu('form') }
+      } catch {
+        if (aktif) { setHata('Oturum kontrol edilemedi. Yeniden giriş yapabilirsin.'); setOturumDurumu('form') }
+      }
     }
     void mevcutOturumuAc()
     return () => { aktif = false }
   }, [router, supabase])
 
   async function girisYap() {
-    if (yukleniyor) return
+    if (yukleniyor || oturumDurumu !== 'form') return
     setYukleniyor(true)
     setHata('')
-
     try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password: sifre,
-    })
-
-    if (error) {
-      setHata('Email veya şifre hatalı.')
-      setYukleniyor(false)
-      return
-    }
-
-    const { data: kullanici, error: kullaniciHata } = await supabase
-      .from('kullanicilar')
-      .select('rol')
-      .eq('id', data.user.id)
-      .single()
-
-    if (kullaniciHata || !kullanici) {
-      await supabase.auth.signOut()
-      setHata(kullaniciHata?.message || 'Hesap yetkilendirme kaydı bulunamadı.')
-      setYukleniyor(false)
-      return
-    }
-
-    if (kullanici?.rol === 'super_admin' || kullanici?.rol === 'program_admin') {
-      router.push('/admin')
-    } else if (kullanici.rol === 'ogrenci') {
-      // Öğrenci - aktif mi kontrol et
-      const { data: ogrenciKaydi, error: ogrenciHata } = await supabase
-        .from('ogrenciler')
-        .select('aktif')
-        .eq('kullanici_id', data.user.id)
-        .single()
-
-      if (ogrenciHata || !ogrenciKaydi || ogrenciKaydi.aktif === false) {
-        await supabase.auth.signOut()
-        setHata('Hesabınız pasife alınmış. Lütfen program yöneticinizle iletişime geçin.')
-        setYukleniyor(false)
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: sifre })
+      if (error || !data.user) { setHata('Email veya şifre hatalı.'); return }
+      const destination = await loginDestination(supabase, data.user.id)
+      if (!destination.path) {
+        if (destination.invalid) await supabase.auth.signOut({ scope: 'local' })
+        setHata(destination.error)
         return
       }
-
-      router.push('/ogrenci')
-    } else {
-      await supabase.auth.signOut()
-      setHata('Hesap rolü geçersiz. Yöneticinizle iletişime geçin.')
-    }
-    } catch {
-      setHata('Giriş sırasında bağlantı hatası oluştu. Lütfen tekrar deneyin.')
-    } finally {
-      setYukleniyor(false)
-    }
+      setOturumDurumu('redirecting')
+      router.replace(destination.path)
+    } catch { setHata('Giriş sırasında bağlantı hatası oluştu. Lütfen tekrar deneyin.') }
+    finally { setYukleniyor(false) }
   }
+
+  if (oturumDurumu !== 'form') return <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-background px-4 text-foreground">
+    <div role="status" aria-live="polite" className="flex items-center gap-3 text-sm text-muted-foreground"><span className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />{oturumDurumu === 'checking' ? 'Oturum kontrol ediliyor…' : 'Hesabın açılıyor…'}</div>
+  </main>
 
   return (
     <main className="min-h-svh bg-background flex flex-col items-center justify-center px-4 py-12">
@@ -97,7 +77,7 @@ export default function GirisPage() {
             <img
               src="/sv-logo.png"
               alt="Siyer Vakfı"
-              className="w-full h-full object-contain brightness-0 transform scale-[1.1] translate-y-1"
+              className="w-full h-full object-contain brightness-0 dark:invert transform scale-[1.1] translate-y-1"
             />
           </div>
           <div className="-translate-y-1">
@@ -111,7 +91,7 @@ export default function GirisPage() {
         </div>
 
         <Card className="p-6">
-          <div className="flex flex-col gap-4">
+          <form onSubmit={e => { e.preventDefault(); void girisYap() }} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="email">E-posta</Label>
               <Input
@@ -131,19 +111,18 @@ export default function GirisPage() {
                 value={sifre}
                 onChange={(e) => setSifre(e.target.value)}
                 placeholder="••••••••"
-                onKeyDown={(e) => { if (e.key === 'Enter' && !yukleniyor) void girisYap() }}
                 autoComplete="current-password"
               />
             </div>
 
             {hata && (
-              <p className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-lg">
+              <p role="alert" className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-lg">
                 {hata}
               </p>
             )}
 
             <Button
-              onClick={girisYap}
+              type="submit"
               disabled={yukleniyor}
               className="w-full"
             >
@@ -151,12 +130,13 @@ export default function GirisPage() {
             </Button>
 
             <button
+             type="button"
              onClick={() => router.push('/sifremi-unuttum')}
              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
               Şifremi unuttum
             </button>
-          </div>
+          </form>
         </Card>
 
         <p className="text-xs text-muted-foreground text-center mt-6">

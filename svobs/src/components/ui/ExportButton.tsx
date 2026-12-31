@@ -641,23 +641,23 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
           onClick={(e) => { if (e.target === e.currentTarget) kapat(); }}
         >
           <div
-            className="relative w-full max-w-lg rounded-3xl p-6 shadow-2xl max-h-[88vh] overflow-y-auto animate-modal border border-slate-200 bg-white"
+            className="relative w-full max-w-lg rounded-3xl p-6 shadow-2xl max-h-[88vh] overflow-y-auto animate-modal border border-border bg-card"
             onClick={(e) => e.stopPropagation()}
-            style={{ backgroundColor: '#ffffff', opacity: 1 }}
+            style={{ backgroundColor: 'var(--card)', opacity: 1 }}
           >
-                        <div className="relative pb-3 border-b border-slate-100 mb-4 pr-10">
+                        <div className="relative pb-3 border-b border-border mb-4 pr-10">
               <div>
-                <h3 className="text-base font-bold text-slate-900 tracking-tight">
+                <h3 className="text-base font-bold text-foreground tracking-tight">
                   {ekran === 'secim' ? 'Dışa Aktar' : 'Excel Raporu / PDF Oluştur'}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {ekran === 'secim' ? 'Ne yapmak istersiniz?' : 'Dışa aktarmak istediğiniz verileri belirleyin'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => kapat()}
-                className="absolute right-0 top-0 size-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0 text-base font-bold"
+                className="absolute right-0 top-0 size-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0 text-base font-bold"
                 aria-label="Kapat"
               >
                 ✕
@@ -669,26 +669,26 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
                 <button
                   type="button"
                   onClick={() => { setEkran('wizard'); setAdim('kapsam'); setKapsam(null); }}
-                  className="w-full flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 transition text-left cursor-pointer"
+                  className="w-full flex items-center gap-3 p-4 rounded-2xl border border-border bg-card hover:bg-muted transition text-left cursor-pointer"
                 >
-                  <FileSpreadsheet className="size-5 text-[#1b4332] shrink-0" />
+                  <FileSpreadsheet className="size-5 text-primary shrink-0" />
                   <div>
-                    <p className="text-sm font-semibold text-slate-800">Excel Raporu / PDF</p>
-                    <p className="text-xs text-slate-500">Program, sınıf, ders veya öğrenci bazında çıktı oluştur</p>
+                    <p className="text-sm font-semibold text-foreground">Excel Raporu / PDF</p>
+                    <p className="text-xs text-muted-foreground">Program, sınıf, ders veya öğrenci bazında çıktı oluştur</p>
                   </div>
                 </button>
                 <button
                   type="button"
                   disabled={yedekIndiriyor}
                   onClick={tamYedekAl}
-                  className="w-full flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 transition text-left cursor-pointer disabled:opacity-50"
+                  className="w-full flex items-center gap-3 p-4 rounded-2xl border border-border bg-card hover:bg-muted transition text-left cursor-pointer disabled:opacity-50"
                 >
-                  <Database className="size-5 text-[#1b4332] shrink-0" />
+                  <Database className="size-5 text-primary shrink-0" />
                   <div>
-                    <p className="text-sm font-semibold text-slate-800">
+                    <p className="text-sm font-semibold text-foreground">
                       {yedekIndiriyor ? 'İndiriliyor...' : 'Tam Yedek (JSON)'}
                     </p>
-                    <p className="text-xs text-slate-500">Programın tüm verisini JSON olarak indir</p>
+                    <p className="text-xs text-muted-foreground">Programın tüm verisini JSON olarak indir</p>
                   </div>
                 </button>
               </div>
@@ -709,10 +709,10 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
                     key={val}
                     type="button"
                     onClick={() => kapsamSec(val as Kapsam)}
-                    className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 transition text-left cursor-pointer text-sm font-medium text-slate-800"
+                    className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-border bg-card hover:bg-muted transition text-left cursor-pointer text-sm font-medium text-foreground"
                   >
                     <span>{label}</span>
-                    <span className="text-slate-400">›</span>
+                    <span className="text-muted-foreground">›</span>
                   </button>
                 ))}
               </div>
@@ -729,18 +729,18 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
                       key={h.id}
                       type="button"
                       onClick={() => { setSeciliHedef(h.id); setAdim('alanlar'); }}
-                      className="w-full text-left p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 text-sm font-medium transition"
+                      className="w-full text-left p-3 rounded-2xl border border-border hover:bg-muted text-sm font-medium transition"
                     >
                       {h.ad}
                     </button>
                   ))}
                   {kapsam === 'kisi' && hedefler.map((h) => (
-                    <label key={h.id} className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-sm">
+                    <label key={h.id} className="flex items-center gap-3 p-3 rounded-2xl border border-border hover:bg-muted cursor-pointer text-sm">
                       <input
                         type="checkbox"
                         checked={seciliKisiler.includes(h.id)}
                         onChange={() => kisiToggle(h.id)}
-                        className="h-4 w-4 rounded border-slate-300"
+                        className="h-4 w-4 rounded border-border"
                       />
                       <span>{h.ad}</span>
                     </label>
@@ -750,7 +750,7 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
                   <button
                     type="button"
                     onClick={() => setAdim('kapsam')}
-                    className="flex-1 py-2.5 text-sm font-medium rounded-xl border border-slate-200 hover:bg-slate-50 transition"
+                    className="flex-1 py-2.5 text-sm font-medium rounded-xl border border-border hover:bg-muted transition"
                   >
                     Geri
                   </button>
@@ -771,8 +771,8 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
             {adim === 'alanlar' && (
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Çıktı Formatı</p>
-                  <div className="grid grid-cols-1 gap-1 rounded-2xl border border-slate-200 bg-slate-100 p-1 select-none sm:grid-cols-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Çıktı Formatı</p>
+                  <div className="grid grid-cols-1 gap-1 rounded-2xl border border-border bg-muted p-1 select-none sm:grid-cols-3">
                     {[
                       { id: 'tablo', label: 'Excel (Tablo)' },
                       { id: 'grafikli', label: 'Excel (Grafikli)' },
@@ -785,7 +785,7 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
                           type="button"
                           onClick={() => setCiktiTuru(item.id as any)}
                           className={`relative flex-1 py-2 px-2 rounded-xl text-xs font-semibold transition-all cursor-pointer text-center ${
-                            aktif ? 'bg-[#1b4332] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                            aktif ? 'bg-[#1b4332] text-white shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-card'
                           }`}
                         >
                           {item.label}
@@ -797,7 +797,7 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
 
                 {ciktiTuru === 'tablo' && (
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Dahil Edilecek Veriler</p>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Dahil Edilecek Veriler</p>
                     {[
                       ['bilgiler', 'Öğrenci Bilgileri'],
                       ['devamsizlik', 'Devamsızlık Kayıtları'],
@@ -809,14 +809,14 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
                           key={key}
                           onClick={() => alanToggle(key as any)}
                           className={`flex items-center justify-between p-3.5 rounded-2xl border transition cursor-pointer select-none ${
-                            secili ? 'bg-emerald-500/10 border-emerald-500/35' : 'bg-white border-slate-200 hover:bg-slate-50'
+                            secili ? 'bg-emerald-500/10 border-emerald-500/35' : 'bg-card border-border hover:bg-muted'
                           }`}
                         >
                           <div className="flex items-center gap-3">
-                            <div className={`size-5 rounded-lg border flex items-center justify-center ${secili ? 'bg-[#1b4332] border-[#1b4332] text-white' : 'border-slate-300 bg-white'}`}>
+                            <div className={`size-5 rounded-lg border flex items-center justify-center ${secili ? 'bg-[#1b4332] border-[#1b4332] text-white' : 'border-border bg-card'}`}>
                               {secili && <span className="text-xs font-bold leading-none">✓</span>}
                             </div>
-                            <span className="text-xs font-semibold text-slate-800">{label}</span>
+                            <span className="text-xs font-semibold text-foreground">{label}</span>
                           </div>
                         </div>
                       );
@@ -828,7 +828,7 @@ export default function ExportButton({ izinliProgramIdler, disaAktarAcik, onKapa
                   <button
                     type="button"
                     onClick={() => setAdim('hedef')}
-                    className="flex-1 py-2.5 text-sm font-medium rounded-xl border border-slate-200 hover:bg-slate-50 transition"
+                    className="flex-1 py-2.5 text-sm font-medium rounded-xl border border-border hover:bg-muted transition"
                   >
                     Geri
                   </button>

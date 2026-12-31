@@ -78,20 +78,20 @@ export default function SifreDegistirPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#fcfaf4' }}>
-      <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
-        <h1 className="text-xl font-bold text-gray-800 mb-1">Şifre Değiştir</h1>
-        <p className="text-sm text-gray-500 mb-6">Hesabın için yeni bir şifre belirle</p>
+    <main className="min-h-screen flex items-center justify-center bg-background">
+      <div className="bg-card p-8 rounded-xl shadow-md w-full max-w-md">
+        <h1 className="text-xl font-bold text-foreground mb-1">Şifre Değiştir</h1>
+        <p className="text-sm text-muted-foreground mb-6">Hesabın için yeni bir şifre belirle</p>
 
         <form className="space-y-4" onSubmit={sifreDegistir}>
           <div>
-            <label htmlFor="yeni-sifre" className="block text-sm font-medium text-gray-700 mb-1">Yeni Şifre</label>
+            <label htmlFor="yeni-sifre" className="block text-sm font-medium text-foreground mb-1">Yeni Şifre</label>
             <input
               id="yeni-sifre"
               type={sifreGoster ? 'text' : 'password'}
               value={yeniSifre}
               onChange={(event) => setYeniSifre(event.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600 disabled:bg-gray-100"
+              className="w-full border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600 disabled:bg-muted"
               placeholder="En az 8 karakter"
               autoComplete="new-password"
               minLength={8}
@@ -100,13 +100,13 @@ export default function SifreDegistirPage() {
             />
           </div>
           <div>
-            <label htmlFor="yeni-sifre-tekrar" className="block text-sm font-medium text-gray-700 mb-1">Yeni Şifre (Tekrar)</label>
+            <label htmlFor="yeni-sifre-tekrar" className="block text-sm font-medium text-foreground mb-1">Yeni Şifre (Tekrar)</label>
             <input
               id="yeni-sifre-tekrar"
               type={sifreGoster ? 'text' : 'password'}
               value={yeniSifreTekrar}
               onChange={(event) => setYeniSifreTekrar(event.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600 disabled:bg-gray-100"
+              className="w-full border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600 disabled:bg-muted"
               placeholder="Şifreyi tekrar gir"
               autoComplete="new-password"
               minLength={8}
@@ -115,7 +115,7 @@ export default function SifreDegistirPage() {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-gray-600">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input
               type="checkbox"
               checked={sifreGoster}
@@ -138,7 +138,7 @@ export default function SifreDegistirPage() {
           <button
             type="button"
             onClick={() => router.push(oturumGecerli ? '/giris' : '/sifremi-unuttum')}
-            className="w-full border border-gray-300 text-gray-600 py-2 rounded-lg hover:bg-gray-50 transition text-sm"
+            className="w-full border border-border text-muted-foreground py-2 rounded-lg hover:bg-muted transition text-sm"
           >
             {oturumGecerli ? 'Giriş Sayfasına Dön' : 'Yeni Bağlantı İste'}
           </button>

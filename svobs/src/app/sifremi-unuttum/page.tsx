@@ -45,20 +45,20 @@ export default function SifremiUnuttumPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#fcfaf4' }}>
-      <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
-        <h1 className="text-xl font-bold text-gray-800 mb-1">Şifremi Unuttum</h1>
-        <p className="text-sm text-gray-500 mb-6">E-posta adresini gir, sana sıfırlama linki gönderelim</p>
+    <main className="min-h-screen flex items-center justify-center bg-background">
+      <div className="bg-card p-8 rounded-xl shadow-md w-full max-w-md">
+        <h1 className="text-xl font-bold text-foreground mb-1">Şifremi Unuttum</h1>
+        <p className="text-sm text-muted-foreground mb-6">E-posta adresini gir, sana sıfırlama linki gönderelim</p>
 
         <form className="space-y-4" onSubmit={linkGonder}>
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">E-posta</label>
+            <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1">E-posta</label>
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600"
+              className="w-full border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600"
               placeholder="ornek@eposta.com"
               autoComplete="email"
               required
@@ -79,7 +79,7 @@ export default function SifremiUnuttumPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="w-full border border-gray-300 text-gray-600 py-2 rounded-lg hover:bg-gray-50 transition text-sm"
+            className="w-full border border-border text-muted-foreground py-2 rounded-lg hover:bg-muted transition text-sm"
           >
             Geri Dön
           </button>

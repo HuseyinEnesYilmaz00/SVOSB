@@ -67,3 +67,21 @@ test('student schedule fits phones, supports day and week views, and shows accou
   await expect(page.locator('article').first()).toContainText('İslam Tarihi')
   expect(errors).toEqual([])
 })
+
+
+test('one lesson keeps different weekday times and alternating weeks', () => {
+  const lesson = { id: 'suffa', ad: 'Suffa', gun: 'Cuma', saat: '19:30', program: [{ gun: 'Cuma', saat: '19:30' }, { gun: 'Cumartesi', saat: '15:00' }], periyot: '2haftada1', baslangic_tarihi: '2026-10-23' }
+  expect(lessonsForDate([lesson], new Date(2026, 9, 23))[0].saat).toBe('19:30')
+  expect(lessonsForDate([lesson], new Date(2026, 9, 24))[0].saat).toBe('15:00')
+  expect(lessonsForDate([lesson], new Date(2026, 9, 31))).toEqual([])
+  expect(lessonsForDate([lesson], new Date(2026, 10, 7))[0].id).toBe('suffa')
+  expect(lessonsForDate([lesson], new Date(2026, 9, 22))).toEqual([])
+})
+
+test('makeup lessons appear outside the normal schedule at their own time', () => {
+  const lesson = { id: 'suffa', ad: 'Suffa', gun: 'Cuma', saat: '19:30', periyot: '2haftada1', baslangic_tarihi: '2026-10-23' }
+  expect(lessonsForDate([lesson], new Date(2026, 9, 28))).toEqual([])
+  const sessions = [{ ders_id: 'suffa', tarih: '2026-10-28', durum: 'ek_ders', gerceklesen_saat: '16:00' }]
+  expect(lessonsForDate([lesson], new Date(2026, 9, 28), sessions)[0].saat).toBe('16:00')
+  expect(lessonsForDate([lesson], new Date(2026, 9, 29), sessions)).toEqual([])
+})

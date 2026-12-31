@@ -1,5 +1,6 @@
 'use client'
 
+import { ThemeControl } from '@/components/theme-control'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase'
@@ -7,11 +8,13 @@ import { useRouter } from 'next/navigation'
 import { programGorunenAdi, programTema } from '@/lib/tema'
 import { WeeklySchedule, dateKey, fortnightDates, type ScheduleLesson, type ScheduleCancellation } from '@/components/student/weekly-schedule'
 import { StudentReportView } from '@/components/student/student-report-view'
+import type { LessonReading } from '@/components/student/lesson-reading-editor'
 import { SorumlulukPaneli } from '@/app/ogrenci/sorumluluk'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   BookOpen,
   CalendarCheck,
+  ClipboardList,
   Bell,
   Inbox,
   Camera,
@@ -43,13 +46,13 @@ const SEKMELER = [
 // Dock ile aynı sıvı-cam dili — okunabilirlik için kart/modal arka planları
 // dock'un kendisinden (beyaz %2) çok daha opak (%80-90) tutuldu.
 const glass = {
-  card: "bg-white/80 backdrop-blur-xl rounded-2xl border border-white/60 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.08)] overflow-hidden",
-  cardHead: "flex items-center justify-between px-5 py-3.5 border-b border-white/50",
+  card: "bg-card/80 backdrop-blur-xl rounded-2xl border border-border/60 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.08)] overflow-hidden",
+  cardHead: "flex items-center justify-between px-5 py-3.5 border-b border-border/50",
   btnPrimary: "rounded-xl text-sm font-medium bg-primary text-primary-foreground shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_14px_-4px_rgba(0,0,0,0.25)] transition-all duration-200 hover:brightness-110 active:scale-95 disabled:opacity-50 disabled:active:scale-100 disabled:hover:brightness-100",
-  btnSecondary: "rounded-xl text-sm font-medium text-slate-600 bg-white/50 hover:bg-white/80 border border-white/60 backdrop-blur-sm shadow-sm transition-all duration-200 active:scale-95",
-  input: "w-full border border-slate-200/80 bg-white/70 backdrop-blur-sm rounded-xl px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition",
+  btnSecondary: "rounded-xl text-sm font-medium text-muted-foreground bg-card/50 hover:bg-card/80 border border-border/60 backdrop-blur-sm shadow-sm transition-all duration-200 active:scale-95",
+  input: "w-full border border-border/80 bg-card/70 backdrop-blur-sm rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition",
   overlay: "fixed inset-0 bg-black/30 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-overlay",
-  modal: "bg-white/90 backdrop-blur-xl rounded-2xl border border-white/60 shadow-2xl w-full max-w-sm p-6 animate-modal",
+  modal: "bg-card/90 backdrop-blur-xl rounded-2xl border border-border/60 shadow-2xl w-full max-w-sm p-6 animate-modal",
 }
 
 // Sekme değişimlerinde kullanılan tek tip geçiş — dock'un açılma eğrisiyle aynı ease, kısa ve göze batmayan.
@@ -83,7 +86,7 @@ export default function OgrenciPage() {
     const sinifIdGuvenli = sinifId || '00000000-0000-0000-0000-000000000000'
     const { data: duy, error } = await supabase
       .from('duyurular')
-      .select('*, kullanicilar!duyurular_yayinlayan_id_fkey (ad, soyad)')
+      .select('id, baslik, icerik, olusturulma_tarihi')
       .eq('program_id', programId)
       .or(`hedef_tipi.eq.tumu,hedef_sinif_id.eq.${sinifIdGuvenli},hedef_kullanici_id.eq.${userId}`)
       .order('olusturulma_tarihi', { ascending: false })
@@ -142,9 +145,11 @@ export default function OgrenciPage() {
       // Ders sorumluluklari
       const { data: ds } = await supabase
         .from('ders_sorumlulari')
-        .select('*, dersler (ad, gun, saat, periyot, baslangic_tarihi)')
+        .select('*, dersler (ad, gun, saat, program, periyot, baslangic_tarihi)')
         .eq('ogrenci_id', o.id)
-      setDersSorumluluklari(ds || [])
+      const sorumluluklar = (ds || []).filter((row: { dersler: unknown }) => row.dersler)
+      setDersSorumluluklari(sorumluluklar)
+      if (sorumluluklar.length && new URLSearchParams(window.location.search).get('sekme') === 'sorumluluk') setAktifSekme('sorumluluk')
 
       // Dersler
       const { data: dersData } = await supabase
@@ -192,6 +197,7 @@ export default function OgrenciPage() {
           id: d.id,
           ad: d.ad,
           gun: d.gun,
+          program: d.program,
           saat: d.saat,
           sinavlar: (notlar || []).map((n: any) => ({
             id: n.id,
@@ -331,8 +337,7 @@ export default function OgrenciPage() {
   // Esma öğrencileri için mürdüm eriği, diğerleri için yeşil — dock/inline stiller CSS
   // değişkeni üzerinden gitmediği için burada hesaplanıp aşağıda elle veriliyor.
   const tema = programTema(program?.ad || '')
-  const accentHex = tema === 'esma' ? '#a53860' : '#1b4332'
-  const accentRgb = tema === 'esma' ? '165, 56, 96' : '27, 67, 50'
+  const accentHex = 'var(--primary)'
 
   return (
     <div className={`tema-${tema} min-h-svh bg-background relative`}>
@@ -358,6 +363,7 @@ export default function OgrenciPage() {
             <span className="text-xs font-medium hidden sm:inline-block text-foreground">{kullanici?.ad}</span>
           </div>
 
+          <ThemeControl />
           <button
             onClick={cikisYap}
             title="Çıkış Yap"
@@ -386,14 +392,6 @@ export default function OgrenciPage() {
               <div className="space-y-5">
                 <OgrenciOdevlerim ogrenciId={ogrenci?.id} dersler={dersler} supabase={supabase} />
 
-                {dersSorumluluklari.length > 0 && (
-                  <SorumlulukPaneli
-                    ogrenciId={ogrenci?.id}
-                    dersler={dersSorumluluklari}
-                    supabase={supabase}
-                  />
-                )}
-
                 <StudentReportView
                   dersler={dersler}
                   genelOrtalama={genelOrtalama}
@@ -403,6 +401,10 @@ export default function OgrenciPage() {
                 <OgrenciDevamTrendMesaji dersler={dersler} />
                 <SinifTopluluk dersler={dersler} supabase={supabase} />
               </div>
+            )}
+
+            {aktifSekme === 'sorumluluk' && dersSorumluluklari.length > 0 && (
+              <SorumlulukPaneli dersler={dersSorumluluklari} supabase={supabase} />
             )}
 
             {aktifSekme === 'duyurular' && (
@@ -429,18 +431,18 @@ export default function OgrenciPage() {
                     Henüz duyuru yok
                   </div>
                 ) : (
-                  <div className="divide-y divide-white/50">
+                  <div className="divide-y divide-border/50">
                     {duyurular.map((d) => {
                       const acik = acikDuyuruId === d.id
                       const okundu = okunanDuyuruIdleri.includes(d.id)
                       return (
                         <div key={d.id} className={okundu ? 'bg-transparent' : 'bg-primary/[0.035]'}>
-                          <button type="button" onClick={() => void duyuruAc(d)} aria-expanded={acik} className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-white/40">
+                          <button type="button" onClick={() => void duyuruAc(d)} aria-expanded={acik} className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-card/40">
                             <span className={`size-2 shrink-0 rounded-full ${okundu ? 'bg-transparent' : 'bg-primary'}`} aria-label={okundu ? 'Okundu' : 'Okunmadı'} />
                             <span className="min-w-0 flex-1">
                               <span className={`block truncate text-sm text-foreground ${okundu ? 'font-medium' : 'font-semibold'}`}>{d.baslik}</span>
                               <span className="mt-1 block truncate text-xs text-muted-foreground">
-                                {d.kullanicilar?.ad} {d.kullanicilar?.soyad} · {new Date(d.olusturulma_tarihi).toLocaleDateString('tr-TR')}
+                                {new Date(d.olusturulma_tarihi).toLocaleDateString('tr-TR')}
                               </span>
                             </span>
                             <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${acik ? 'rotate-180' : ''}`} />
@@ -448,7 +450,7 @@ export default function OgrenciPage() {
                           <AnimatePresence initial={false}>
                             {acik && (
                               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                                <p className="border-t border-white/50 px-9 py-4 text-sm leading-6 text-muted-foreground whitespace-pre-wrap">{d.icerik}</p>
+                                <p className="border-t border-border/50 px-9 py-4 text-sm leading-6 text-muted-foreground whitespace-pre-wrap">{d.icerik}</p>
                               </motion.div>
                             )}
                           </AnimatePresence>
@@ -522,7 +524,7 @@ export default function OgrenciPage() {
                   if (rozetler.length === 0) return null
                   return (
                     <div className={glass.card}>
-                      <div className="px-5 py-4 border-b border-white/50">
+                      <div className="px-5 py-4 border-b border-border/50">
                         <h2 className="font-medium text-sm text-foreground">Rozetlerim</h2>
                       </div>
                       <div className="px-5 py-4 flex flex-wrap gap-2">
@@ -542,10 +544,10 @@ export default function OgrenciPage() {
                 })()}
 
                 <div className={glass.card}>
-                  <div className="px-5 py-4 border-b border-white/50">
+                  <div className="px-5 py-4 border-b border-border/50">
                     <h2 className="font-medium text-sm text-foreground">Hesabım</h2>
                   </div>
-                  <div className="divide-y divide-white/50">
+                  <div className="divide-y divide-border/50">
                     {[
                       { label: 'Ad Soyad', value: `${kullanici?.ad} ${kullanici?.soyad}` },
                       { label: 'E-posta', value: kullanici?.email },
@@ -559,7 +561,7 @@ export default function OgrenciPage() {
                       </div>
                     ))}
                   </div>
-                  <div className="px-5 py-3 border-t border-white/50">
+                  <div className="px-5 py-3 border-t border-border/50">
                     <a href="/sifre-degistir" className="text-sm text-primary hover:underline transition">
                       Şifre Değiştir
                     </a>
@@ -587,15 +589,15 @@ export default function OgrenciPage() {
           aria-label="Öğrenci menüsü"
           className="relative p-1.5 select-none overflow-hidden rounded-full"
           style={{
-            backgroundColor: "rgba(255, 255, 255, 0.94)",
+            backgroundColor: "color-mix(in oklch, var(--card) 94%, transparent)",
             backdropFilter: "blur(10px) saturate(210%) contrast(105%)",
             WebkitBackdropFilter: "blur(24px) saturate(210%) contrast(105%)",
-            border: "1px solid rgba(255, 255, 255, 0.28)",
+            border: "1px solid var(--border)",
             boxShadow: "0 20px 40px -10px rgba(0, 0, 0, 0.15), inset 0 1px 2px rgba(255, 255, 255, 0.50), inset 0 -1px 1px rgba(0, 0, 0, 0.05)"
           }}
         >
           <div className="relative flex items-center w-full h-[48px]">
-            {SEKMELER.map((item) => {
+            {(dersSorumluluklari.length ? [...SEKMELER.slice(0, 2), { id: 'sorumluluk', ad: 'Sorumlu', ikon: ClipboardList }, ...SEKMELER.slice(2)] : SEKMELER).map((item) => {
               const aktif = aktifSekme === item.id;
               const Ikon = item.ikon;
               const rozetGoster = item.id === 'duyurular' && okunmamisDuyuruVar;
@@ -604,6 +606,7 @@ export default function OgrenciPage() {
                 <button
                   key={item.id}
                   type="button"
+                  aria-label={item.id === 'sorumluluk' ? 'Sorumluluklarım' : item.ad}
                   aria-current={aktif ? 'page' : undefined}
                   onClick={() => { setAktifSekme(item.id); window.scrollTo({ top: 0 }) }}
                   className="relative z-10 flex-1 h-full flex flex-col items-center justify-center rounded-full cursor-pointer transition-transform duration-150 active:scale-95"
@@ -613,8 +616,8 @@ export default function OgrenciPage() {
                       layoutId="ogrenci-active-mercury"
                       className="absolute inset-0 rounded-full z-0"
                       style={{
-                        backgroundColor: `rgba(${accentRgb}, 0.20)`,
-                        border: `1px solid rgba(${accentRgb}, 0.35)`,
+                        backgroundColor: "color-mix(in oklch, var(--primary) 20%, transparent)",
+                        border: "1px solid var(--primary)",
                         boxShadow: "0 2px 8px rgba(0, 0, 0, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.45)"
                       }}
                       transition={{ type: "spring", stiffness: 350, damping: 28 }}
@@ -626,17 +629,17 @@ export default function OgrenciPage() {
                       <Ikon
                         className={`size-4.5 transition-transform duration-200 ${aktif ? "scale-105" : "scale-100"}`}
                         style={{
-                          color: aktif ? accentHex : "rgba(30, 41, 59, 0.70)",
+                          color: aktif ? "var(--primary)" : "var(--muted-foreground)",
                           strokeWidth: aktif ? 2.3 : 1.85
                         }}
                       />
                       {rozetGoster && (
-                        <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-red-500 border border-white" />
+                        <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-red-500 border border-border" />
                       )}
                     </div>
                     <span
                       className={`text-[10px] tracking-tight leading-none text-center whitespace-nowrap transition-all duration-200 ${aktif ? "font-semibold" : "font-medium"}`}
-                      style={{ color: aktif ? accentHex : "rgba(30, 41, 59, 0.70)" }}
+                      style={{ color: aktif ? "var(--primary)" : "var(--muted-foreground)" }}
                     >
                       {item.ad}
                     </span>
@@ -755,6 +758,8 @@ function OgrenciGeriBildirim({ supabase }: { supabase: any }) {
 function OgrenciDersProgrami({ sinifId, supabase }: { sinifId?: string, supabase: ReturnType<typeof createClient> }) {
   const [lessons, setLessons] = useState<ScheduleLesson[]>([])
   const [cancellations, setCancellations] = useState<ScheduleCancellation[]>([])
+  const [readings, setReadings] = useState<LessonReading[]>([])
+  const [readingError, setReadingError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -766,16 +771,21 @@ function OgrenciDersProgrami({ sinifId, supabase }: { sinifId?: string, supabase
       setLoading(true)
       setError(false)
       const { data, error: lessonError } = await supabase.from('dersler')
-        .select('id, ad, gun, saat, periyot, baslangic_tarihi, ogretmen_adi')
+        .select('id, ad, gun, saat, program, periyot, baslangic_tarihi, ogretmen_adi')
         .eq('sinif_id', sinifId).eq('aktif', true)
       if (disposed) return
       if (lessonError) { setError(true); setLoading(false); return }
       const rows = (data || []) as unknown as ScheduleLesson[]
       const dates = fortnightDates(new Date())
-      const result = rows.length ? await supabase.from('ders_oturumlari').select('ders_id, tarih')
-        .in('ders_id', rows.map(row => row.id)).eq('durum', 'iptal')
+      const result = rows.length ? await supabase.from('ders_oturumlari').select('ders_id, tarih, durum, gerceklesen_saat')
+        .in('ders_id', rows.map(row => row.id))
+        .gte('tarih', dateKey(dates[0])).lte('tarih', dateKey(dates[13])) : { data: [], error: null }
+      const readingResult = rows.length ? await supabase.from('ders_okumalari').select('ders_id, tarih, icerik')
+        .in('ders_id', rows.map(row => row.id))
         .gte('tarih', dateKey(dates[0])).lte('tarih', dateKey(dates[13])) : { data: [], error: null }
       if (disposed) return
+      setReadings(readingResult.data || [])
+      setReadingError(!!readingResult.error)
       setLessons(rows)
       setCancellations(result.data || [])
       setError(!!result.error)
@@ -785,9 +795,9 @@ function OgrenciDersProgrami({ sinifId, supabase }: { sinifId?: string, supabase
     return () => { disposed = true }
   }, [sinifId, supabase, attempt])
 
-  if (loading) return <div role="status" className="rounded-3xl border border-border bg-white p-6 text-sm text-muted-foreground">Ders programın yükleniyor…</div>
-  if (error) return <div role="alert" className="rounded-3xl border border-border bg-white p-6"><p className="text-sm">Ders programı yüklenemedi. Lütfen tekrar dene.</p><button className="mt-3 min-h-11 rounded-xl bg-primary px-4 text-sm text-primary-foreground" onClick={() => setAttempt(value => value + 1)}>Tekrar dene</button></div>
-  return <WeeklySchedule lessons={lessons} cancellations={cancellations} />
+  if (loading) return <div role="status" className="rounded-3xl border border-border bg-card p-6 text-sm text-muted-foreground">Ders programın yükleniyor…</div>
+  if (error) return <div role="alert" className="rounded-3xl border border-border bg-card p-6"><p className="text-sm">Ders programı yüklenemedi. Lütfen tekrar dene.</p><button className="mt-3 min-h-11 rounded-xl bg-primary px-4 text-sm text-primary-foreground" onClick={() => setAttempt(value => value + 1)}>Tekrar dene</button></div>
+  return <>{readingError && <div role="alert" className="mb-3 rounded-xl border border-border bg-card p-3 text-sm">Okuma bilgileri yüklenemedi. <button type="button" className="min-h-11 text-primary" onClick={() => setAttempt(value => value + 1)}>Tekrar dene</button></div>}<WeeklySchedule lessons={lessons} cancellations={cancellations} readings={readings} /></>
 }
 
 function OgrenciOdevlerim({ ogrenciId, dersler, supabase }: { ogrenciId: string, dersler: any[], supabase: any }) {
@@ -864,10 +874,10 @@ function OgrenciOdevlerim({ ogrenciId, dersler, supabase }: { ogrenciId: string,
 
   return (
     <div className={glass.card}>
-      <div className="px-5 py-4 border-b border-white/50">
+      <div className="px-5 py-4 border-b border-border/50">
         <h2 className="font-medium text-sm text-foreground">Ödevlerim</h2>
       </div>
-      <div className="divide-y divide-white/50">
+      <div className="divide-y divide-border/50">
         {odevler.map((o) => {
           const teslim = teslimler[o.id]
           const ders = dersler.find(d => d.id === o.ders_id)
@@ -909,7 +919,7 @@ function OgrenciOdevlerim({ ogrenciId, dersler, supabase }: { ogrenciId: string,
                     📎 {yukleniyorOdevId === o.id ? 'Yükleniyor...' : '.docx dosyası yükle'}
                   </label>
                 ) : (
-                  <div className="bg-white/50 backdrop-blur-sm border border-white/60 rounded-xl px-3 py-2">
+                  <div className="bg-card/50 backdrop-blur-sm border border-border/60 rounded-xl px-3 py-2">
                     <p className="text-xs font-medium text-foreground">
                       ✓ Teslim edildi — {new Date(teslim.teslim_tarihi).toLocaleDateString('tr-TR')}
                     </p>
@@ -994,7 +1004,7 @@ function OgrenciGelisimGrafigi({ ogrenciId, supabase, accentHex }: { ogrenciId: 
 
   return (
     <div className={glass.card}>
-      <div className="px-5 py-4 border-b border-white/50">
+      <div className="px-5 py-4 border-b border-border/50">
         <h2 className="font-medium text-sm text-foreground">Gelişim Grafiğim — Ödev Puanları</h2>
         <p className="text-xs text-muted-foreground mt-1">Dönemlere göre ödev puan ortalaman</p>
       </div>
@@ -1011,7 +1021,7 @@ function OgrenciGelisimGrafigi({ ogrenciId, supabase, accentHex }: { ogrenciId: 
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <div className="border-t border-white/50 divide-y divide-white/50">
+      <div className="border-t border-border/50 divide-y divide-border/50">
         {detay.map((d, i) => (
           <div key={i} className="px-5 py-2.5 flex items-center justify-between">
             <div>
@@ -1066,7 +1076,7 @@ function OgrenciBuHaftaOzet({ ogrenciId, dersler, supabase }: { ogrenciId: strin
 
   return (
     <div className={glass.card}>
-      <div className="flex items-center gap-2 px-5 py-4 border-b border-white/50">
+      <div className="flex items-center gap-2 px-5 py-4 border-b border-border/50">
         <Sparkles className="size-4 text-muted-foreground" />
         <h2 className="font-medium text-sm text-foreground">Yaklaşan ödevler</h2>
       </div>

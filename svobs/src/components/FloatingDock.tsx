@@ -52,7 +52,7 @@ export function FloatingDock({ items, aktifId, onChange }: FloatingDockProps) {
         <nav 
           className="relative p-1.5 rounded-full select-none overflow-hidden"
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.02)',
+            backgroundColor: 'color-mix(in oklch, var(--card) 94%, transparent)',
             backdropFilter: 'blur(24px) saturate(210%) contrast(105%)',
             WebkitBackdropFilter: 'blur(24px) saturate(210%) contrast(105%)',
             border: '1px solid rgba(255, 255, 255, 0.28)',
@@ -78,8 +78,8 @@ export function FloatingDock({ items, aktifId, onChange }: FloatingDockProps) {
               <div 
                 className="w-full h-full rounded-full"
                 style={{
-                  backgroundColor: 'rgba(27, 67, 50, 0.18)',
-                  border: '1px solid rgba(27, 67, 50, 0.32)',
+                  backgroundColor: 'color-mix(in oklch, var(--primary) 18%, transparent)',
+                  border: '1px solid var(--primary)',
                   boxShadow: '0 2px 8px rgba(27, 67, 50, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.40)'
                 }}
               />
@@ -111,7 +111,7 @@ export function FloatingDock({ items, aktifId, onChange }: FloatingDockProps) {
                     {rozetVar && !aktif && (
                       <span className="absolute -top-1 -right-1 flex size-2.5">
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-80" />
-                        <span className="relative inline-flex size-2.5 rounded-full bg-amber-500 border border-white" />
+                        <span className="relative inline-flex size-2.5 rounded-full bg-amber-500 border border-border" />
                       </span>
                     )}
                   </div>

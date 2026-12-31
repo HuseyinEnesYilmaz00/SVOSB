@@ -39,7 +39,8 @@ function dersBuTarihteMi(ders: any, tarih: string) {
   if (ders.baslangic_tarihi && tarih < ders.baslangic_tarihi) return false
   if (!ders.baslangic_tarihi) return true
   const baslangic = new Date(`${ders.baslangic_tarihi}T12:00:00+03:00`)
-  const hafta = Math.round((gun.getTime() - baslangic.getTime()) / 604800000)
+  const monday = (date: Date) => date.getTime() - ((date.getUTCDay() + 6) % 7) * 86400000
+  const hafta = Math.round((monday(gun) - monday(baslangic)) / 604800000)
   const aralik = ({ '2haftada1': 2, '3haftada1': 3, ayda1: 4 } as Record<string, number>)[ders.periyot] || 1
   return hafta >= 0 && hafta % aralik === 0
 }
@@ -72,7 +73,7 @@ async function sorumluyaPushGonder(ders: any, sorumlu: any, tarih: string) {
     title: `${ders.ad} yoklamasını unutma`,
     body: `${ders.siniflar?.ad || 'Sınıf'} sınıfındaki ders başladı. Yoklamayı 24 saat içinde girmeyi unutma.`,
     tag: `yoklama-${ders.id}-${tarih}`,
-    url: '/ogrenci?sekme=dersler',
+    url: '/ogrenci?sekme=sorumluluk',
   })
   let gonderildi = 0
   const hatalar: string[] = []
@@ -118,13 +119,24 @@ Deno.serve(async (req) => {
     let pushGonderilen = 0
 
     for (const sorumluluk of sorumluluklar) {
-      const ders = (await rest(`dersler?select=id,ad,gun,saat,periyot,baslangic_tarihi,sinif_id,siniflar!inner(ad,program_id)&id=eq.${sorumluluk.ders_id}&aktif=eq.true&limit=1`))[0]
+      const ders = (await rest(`dersler?select=id,ad,gun,saat,program,periyot,baslangic_tarihi,sinif_id,siniflar!inner(ad,program_id)&id=eq.${sorumluluk.ders_id}&aktif=eq.true&limit=1`))[0]
       if (!ders) continue
       const sorumlu = (await rest(`ogrenciler?select=id,kullanici_id,kullanicilar!inner(ad,soyad)&id=eq.${sorumluluk.ogrenci_id}&aktif=eq.true&limit=1`))[0]
       if (!sorumlu) continue
 
-      if (dersBuTarihteMi(ders, bugun) && ders.saat) {
-        const dersBaslangici = new Date(`${bugun}T${ders.saat.slice(0, 5)}:00+03:00`).getTime()
+      const oturumlar = await rest(`ders_oturumlari?select=tarih,durum,gerceklesen_saat&ders_id=eq.${ders.id}&tarih=gte.${adayTarihler[2]}&tarih=lte.${bugun}`)
+      const dersTarihi = (tarih: string) => {
+        if (oturumlar.some((o: any) => o.tarih === tarih && o.durum === 'iptal')) return null
+        const ek = oturumlar.find((o: any) => o.tarih === tarih && o.durum === 'ek_ders')
+        if (ek) return { ...ders, saat: ek.gerceklesen_saat }
+        const day = gunler[new Date(`${tarih}T12:00:00+03:00`).getUTCDay()]
+        const slot = ders.program?.length ? ders.program.find((slot: any) => slot.gun === day) : { gun: ders.gun, saat: ders.saat }
+        const scheduled = slot ? { ...ders, ...slot } : null
+        return scheduled && dersBuTarihteMi(scheduled, tarih) ? scheduled : null
+      }
+      const bugunkuDers = dersTarihi(bugun)
+      if (bugunkuDers?.saat) {
+        const dersBaslangici = new Date(`${bugun}T${bugunkuDers.saat.slice(0, 5)}:00+03:00`).getTime()
         const gecenSure = simdi.getTime() - dersBaslangici
         if (gecenSure >= 0 && gecenSure < 60 * 60 * 1000) {
           const ogrenciler = await rest(`ogrenciler?select=id&sinif_id=eq.${ders.sinif_id}&aktif=eq.true`)
@@ -136,8 +148,9 @@ Deno.serve(async (req) => {
       }
 
       for (const tarih of adayTarihler) {
-        if (!dersBuTarihteMi(ders, tarih)) continue
-        const kapanis = new Date(`${tarih}T${(ders.saat || '23:59').slice(0, 5)}:00+03:00`).getTime() + 86400000
+        const tarihliDers = dersTarihi(tarih)
+        if (!tarihliDers) continue
+        const kapanis = new Date(`${tarih}T${(tarihliDers.saat || '23:59').slice(0, 5)}:00+03:00`).getTime() + 86400000
         if (simdi.getTime() < kapanis) continue
 
         const ogrenciler = await rest(`ogrenciler?select=id&sinif_id=eq.${ders.sinif_id}&aktif=eq.true`)

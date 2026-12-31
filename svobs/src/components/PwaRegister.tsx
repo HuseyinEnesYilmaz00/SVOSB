@@ -157,7 +157,7 @@ export function PwaRegister() {
   if (!izinIstenebilir) return null
 
   return (
-    <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[70] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-primary/15 bg-white/95 p-3 shadow-xl backdrop-blur-xl">
+    <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[70] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-primary/15 bg-card/95 p-3 shadow-xl backdrop-blur-xl">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BellRing className="size-5" /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground">Duyurulardan anında haberdar ol</p>

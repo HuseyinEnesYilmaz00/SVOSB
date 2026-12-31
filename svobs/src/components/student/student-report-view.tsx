@@ -24,6 +24,7 @@ const STATUS_LABEL: Record<string, string> = {
 interface Ders {
   id: string
   ad: string
+  program?: { gun: string; saat: string }[] | null
   gun?: string
   saat?: string
   sinavlar: { id: string; baslik: string; tarih: string; puan: number | null }[]
@@ -72,7 +73,7 @@ export function StudentReportView({
                 <div>
                   <h2 className="font-semibold text-base text-foreground">{d.ad}</h2>
                   {d.gun && d.saat ? (
-                    <p className="text-sm text-muted-foreground">{d.gun} · {d.saat}</p>
+                    <p className="text-sm text-muted-foreground">{d.program?.length ? d.program.map((slot: { gun: string; saat: string }) => `${slot.gun} · ${slot.saat}`).join(', ') : `${d.gun} · ${d.saat}`}</p>
                   ) : null}
                 </div>
               </div>

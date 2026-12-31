@@ -1,8 +1,9 @@
+import { ThemeManager, ThemeToaster } from "@/components/theme-control";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { PwaRegister } from "@/components/PwaRegister";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,13 +33,16 @@ export default function RootLayout({
   return (
     <html
       lang="tr"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} /></head>
       <body className="min-h-full flex flex-col">
         <div className="ambient-glow" />
+        <ThemeManager />
         <PwaRegister />
         {children}
-        <Toaster position="top-center" richColors />
+        <ThemeToaster />
       </body>
     </html>
   );
