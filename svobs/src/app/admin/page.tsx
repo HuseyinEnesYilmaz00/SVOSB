@@ -1,4 +1,5 @@
 'use client'
+import { istanbulDateKey } from '@/lib/responsible-schedule'
 import { toast } from 'sonner'
 import { LessonReadingEditor } from '@/components/student/lesson-reading-editor'
 import { saveExamGrades } from '@/lib/save-grades'
@@ -16,6 +17,8 @@ import { motion, AnimatePresence } from "framer-motion"
 import { DockItem } from "@/components/FloatingDock"
 import { Users, BookOpen, CalendarCheck, FileCheck, MoreHorizontal, GraduationCap, FileText, Bell, LayoutDashboard, Download } from "lucide-react"
 import { guncelAkademikDonem } from '@/lib/donem'
+
+type YoklamaHedefi = { ders_id: string, ders_tarihi: string, dersler: { sinif_id: string } }
 
 const ADMIN_ANA_SEKMELER: DockItem[] = [
   { id: "ogrenciler", ad: "Öğrenciler", ikon: Users },
@@ -37,6 +40,7 @@ export default function AdminPage() {
   const [kullanici, setKullanici] = useState<any>(null)
   const [programlar, setProgramlar] = useState<any[]>([])
   const [aktifProgram, setAktifProgram] = useState<any>(null)
+  const [hedef, setHedef] = useState<YoklamaHedefi | null>(null)
   const [aktifSekme, setAktifSekme] = useState('ogrenciler')
   const [disaAktarAcik, setDisaAktarAcik] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(true)
@@ -140,9 +144,9 @@ export default function AdminPage() {
   <div className={`tema-${tema} min-h-svh bg-background`}>
       <WorkspaceShell role="Yönetim" name={`${kullanici?.ad || ''} ${kullanici?.soyad || ''}`} context={programGorunenAdi(aktifProgram?.ad)}
         items={[...ADMIN_ANA_SEKMELER.filter(item => item.id !== 'diger'), ...DIGER_SEKMELER]}
-        active={aktifSekme} onSelect={id => id === 'disaaktar' ? setDisaAktarAcik(true) : setAktifSekme(id)} onLogout={cikisYap}
+        active={aktifSekme} onSelect={id => id === 'disaaktar' ? setDisaAktarAcik(true) : (setHedef(null), setAktifSekme(id))} onLogout={cikisYap}
         selector={<label className="block text-xs font-medium text-muted-foreground">Eğitim programı
-          <select aria-label="Eğitim programı" value={aktifProgram?.id || ''} onChange={event => setAktifProgram(programlar.find(program => program.id === event.target.value))} className="workspace-context-select mt-2">
+          <select aria-label="Eğitim programı" value={aktifProgram?.id || ''} onChange={event => { setHedef(null); setAktifProgram(programlar.find(program => program.id === event.target.value)) }} className="workspace-context-select mt-2">
             {programlar.map(program => <option key={program.id} value={program.id}>{programGorunenAdi(program.ad)}</option>)}
           </select>
         </label>}>
@@ -164,7 +168,7 @@ export default function AdminPage() {
               <DerslerSekme programId={aktifProgram?.id} supabase={supabase} kullanici={kullanici} />
             )}
             {aktifSekme === "yoklama" && (
-              <YoklamaSekmesi programId={aktifProgram?.id} supabase={supabase} kullanici={kullanici} tema={tema} />
+              <YoklamaSekmesi hedef={hedef} programId={aktifProgram?.id} supabase={supabase} kullanici={kullanici} tema={tema} />
             )}
             {aktifSekme === "notlar" && (
               <NotlarSekmesi programId={aktifProgram?.id} supabase={supabase} />
@@ -173,7 +177,10 @@ export default function AdminPage() {
               <OdevlerSekmesi programId={aktifProgram?.id} supabase={supabase} />
             )}
             {aktifSekme === "duyurular" && (
-              <DuyurularSekmesi programId={aktifProgram?.id} supabase={supabase} kullanici={kullanici} />
+              <DuyurularSekmesi yoklamaAc={uyari => {
+                setHedef(uyari)
+                setAktifSekme('yoklama')
+              }} programId={aktifProgram?.id} supabase={supabase} kullanici={kullanici} />
             )}
             {aktifSekme === "genelbakis" && (
               <GenelBakisSekmesi programId={aktifProgram?.id} supabase={supabase} tema={tema} />
@@ -2046,13 +2053,13 @@ function HocalarSekme({ programId, supabase }: { programId: string, supabase: an
   )
 }
 // ===== YOKLAMA =====
-function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string, supabase: any, kullanici: any, tema: string }) {
+function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: YoklamaHedefi | null, programId: string, supabase: any, kullanici: any, tema: string }) {
   const [siniflar, setSiniflar] = useState<any[]>([])
   const [dersler, setDersler] = useState<any[]>([])
   const [ogrenciler, setOgrenciler] = useState<any[]>([])
   const [secilenSinif, setSecilenSinif] = useState<any>(null)
   const [secilenDers, setSecilenDers] = useState<any>(null)
-  const [tarih, setTarih] = useState(new Date().toISOString().split('T')[0])
+  const [tarih, setTarih] = useState(hedef?.ders_tarihi ?? istanbulDateKey(new Date()))
   const [yoklamalar, setYoklamalar] = useState<Record<string, string>>({})
   const [mevcutYoklamalar, setMevcutYoklamalar] = useState<any[]>([])
   const [yukleniyor, setYukleniyor] = useState(true)
@@ -2067,7 +2074,9 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
       .or('arsivlendi.eq.false,arsivlendi.is.null')
       .order('ad')
     setSiniflar(data || [])
-    if (data && data.length > 0) setSecilenSinif(data[0])
+    const sinif = hedef ? data?.find((s: any) => s.id === hedef.dersler.sinif_id) : data?.[0]
+    setSecilenSinif(sinif ?? null)
+    if (hedef && !sinif) toast.error('Uyarıdaki sınıf bulunamadı.')
     setYukleniyor(false)
   }
 
@@ -2079,7 +2088,10 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
       .eq('aktif', true)
       .order('gun')
     setDersler(data || [])
-    setSecilenDers(data?.[0] || null)
+    const hedefSinif = hedef?.dersler.sinif_id === sinifId
+    const ders = hedefSinif ? data?.find((d: any) => d.id === hedef?.ders_id) : data?.[0]
+    setSecilenDers(ders ?? null)
+    if (hedefSinif && !ders) toast.error('Uyarıdaki ders bulunamadı.')
   }
 
   async function ogrencileriYukle(sinifId: string) {
@@ -2180,6 +2192,7 @@ function YoklamaSekmesi({ programId, supabase, kullanici }: { programId: string,
             value={secilenSinif?.id || ''}
             onChange={(e) => {
               const s = siniflar.find(s => s.id === e.target.value)
+              setSecilenDers(null)
               setSecilenSinif(s)
             }}
             className={ui.select}
@@ -3021,7 +3034,7 @@ function OdevlerSekmesi({ programId, supabase }: { programId: string, supabase: 
 }
 
 // ===== DUYURULAR =====
-function DuyurularSekmesi({ programId, supabase, kullanici }: { programId: string, supabase: any, kullanici: any }) {
+function DuyurularSekmesi({ yoklamaAc, programId, supabase, kullanici }: { yoklamaAc: (hedef: YoklamaHedefi) => void, programId: string, supabase: any, kullanici: any }) {
   const [duyurular, setDuyurular] = useState<any[]>([])
   const [acikOkunmaDetayi, setAcikOkunmaDetayi] = useState<string | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
@@ -3035,7 +3048,7 @@ function DuyurularSekmesi({ programId, supabase, kullanici }: { programId: strin
     if (!programId) return
     const { data } = await supabase
       .from('duyurular')
-      .select('id, program_id, baslik, icerik, olusturulma_tarihi, hedef_tipi, hedef_sinif_id, hedef_kullanici_id, hedef_kullanici:kullanicilar!duyurular_hedef_kullanici_id_fkey (ad, soyad), duyuru_okumalari (kullanici_id, okundu_tarihi, kullanicilar!duyuru_okumalari_kullanici_id_fkey (ad, soyad))')
+      .select('id, yoklama_uyarilari(ders_id, ders_tarihi, dersler(sinif_id)), program_id, baslik, icerik, olusturulma_tarihi, hedef_tipi, hedef_sinif_id, hedef_kullanici_id, hedef_kullanici:kullanicilar!duyurular_hedef_kullanici_id_fkey (ad, soyad), duyuru_okumalari (kullanici_id, okundu_tarihi, kullanicilar!duyuru_okumalari_kullanici_id_fkey (ad, soyad))')
       .eq('program_id', programId)
       .order('olusturulma_tarihi', { ascending: false })
     setDuyurular(data || [])
@@ -3182,8 +3195,17 @@ function DuyurularSekmesi({ programId, supabase, kullanici }: { programId: strin
                     <h3 className="font-medium text-foreground mb-1">{d.baslik}</h3>
                     <p className="text-sm text-muted-foreground whitespace-pre-wrap">{d.icerik}</p>
                     <p className="text-xs text-muted-foreground mt-2">
-                      {new Date(d.olusturulma_tarihi).toLocaleDateString('tr-TR')}
+                      {d.yoklama_uyarilari?.length ? 'Bildirim tarihi: ' : ''}
+                      {new Date(d.olusturulma_tarihi).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}
                     </p>
+                    {d.yoklama_uyarilari?.map((uyari: YoklamaHedefi) => (
+                      <button key={uyari.ders_id + uyari.ders_tarihi} type="button"
+                        disabled={!uyari.dersler?.sinif_id}
+                        className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                        onClick={() => yoklamaAc(uyari)}>
+                        Yoklama gir · {uyari.ders_tarihi.split('-').reverse().join('.')}
+                      </button>
+                    ))}
                     {(() => {
                       const alicilar = duyuruAlicilari(d)
                       const okuyanIdleri = new Set((d.duyuru_okumalari || []).map((okuma: any) => okuma.kullanici_id))
