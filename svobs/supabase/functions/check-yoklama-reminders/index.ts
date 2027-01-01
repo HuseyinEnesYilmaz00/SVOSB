@@ -36,6 +36,7 @@ async function sha256(deger: string) {
 function dersBuTarihteMi(ders: any, tarih: string) {
   const gun = new Date(`${tarih}T12:00:00+03:00`)
   if (ders.gun !== gunler[gun.getUTCDay()]) return false
+  if (ders.bitis_tarihi && tarih > ders.bitis_tarihi) return false
   if (ders.baslangic_tarihi && tarih < ders.baslangic_tarihi) return false
   if (!ders.baslangic_tarihi) return true
   const baslangic = new Date(`${ders.baslangic_tarihi}T12:00:00+03:00`)
@@ -119,7 +120,7 @@ Deno.serve(async (req) => {
     let pushGonderilen = 0
 
     for (const sorumluluk of sorumluluklar) {
-      const ders = (await rest(`dersler?select=id,ad,gun,saat,program,periyot,baslangic_tarihi,sinif_id,siniflar!inner(ad,program_id)&id=eq.${sorumluluk.ders_id}&aktif=eq.true&limit=1`))[0]
+      const ders = (await rest(`dersler?select=id,ad,gun,saat,program,periyot,baslangic_tarihi,bitis_tarihi,sinif_id,siniflar!inner(ad,program_id)&id=eq.${sorumluluk.ders_id}&aktif=eq.true&limit=1`))[0]
       if (!ders) continue
       const sorumlu = (await rest(`ogrenciler?select=id,kullanici_id,kullanicilar!inner(ad,soyad)&id=eq.${sorumluluk.ogrenci_id}&aktif=eq.true&limit=1`))[0]
       if (!sorumlu) continue
