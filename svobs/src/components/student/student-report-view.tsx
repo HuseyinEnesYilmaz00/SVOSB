@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { BookOpen, CalendarCheck, FileText } from 'lucide-react'
 
 const STATUS_TONE: Record<string, string> = {
+  girilmedi: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30',
   katildi: 'bg-primary/12 text-primary border-primary/20',
   gec: 'bg-accent/25 text-accent-foreground border-accent/40',
   izinli: 'bg-muted text-muted-foreground border-border',
@@ -15,6 +16,7 @@ const STATUS_TONE: Record<string, string> = {
 }
 
 const STATUS_LABEL: Record<string, string> = {
+  girilmedi: 'Yoklama girilmedi',
   katildi: 'Katıldı',
   gec: 'Geç',
   izinli: 'İzinli',
@@ -28,7 +30,7 @@ interface Ders {
   gun?: string
   saat?: string
   sinavlar: { id: string; baslik: string; tarih: string; puan: number | null }[]
-  yoklamalar: { id: string; tarih: string; durum: string }[]
+  devamGecmisi: { id: string; tarih: string; durum: string }[]
   sinavOrtalama: number | null
   devamPuani: number | null
   dersPuani: number | null
@@ -142,13 +144,13 @@ export function StudentReportView({
                     </span>
                   ) : null}
                 </div>
-                {d.yoklamalar.length === 0 ? (
+                {d.devamGecmisi.length === 0 ? (
                   <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
                     Devam kaydı yok.
                   </p>
                 ) : (
                   <ul className="divide-y divide-border rounded-md border border-border">
-                    {d.yoklamalar.map((y) => (
+                    {d.devamGecmisi.map((y) => (
                       <li key={y.id} className="flex items-center justify-between gap-3 px-3 py-2">
                         <span className="text-sm text-muted-foreground tabular-nums">{y.tarih}</span>
                         <Badge

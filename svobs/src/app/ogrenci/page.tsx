@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import { programGorunenAdi, programTema } from '@/lib/tema'
 import { WeeklySchedule, dateKey, fortnightDates, type ScheduleLesson, type ScheduleCancellation } from '@/components/student/weekly-schedule'
+import { attendanceHistory } from '@/lib/attendance-history'
 import { StudentReportView } from '@/components/student/student-report-view'
 import type { LessonReading } from '@/components/student/lesson-reading-editor'
 import { SorumlulukPaneli } from '@/app/ogrenci/sorumluluk'
@@ -164,14 +165,17 @@ export default function OgrenciPage() {
       }
 
       const dersIdleri = (dersData || []).map((d: any) => d.id)
-      const [notSonuc, yoklamaSonuc] = dersIdleri.length ? await Promise.all([
+      const [notSonuc, yoklamaSonuc, oturumSonuc] = dersIdleri.length ? await Promise.all([
         supabase.from('notlar').select('*').eq('ogrenci_id', o.id)
           .in('ders_id', dersIdleri).order('tarih', { ascending: false }),
         supabase.from('yoklamalar').select('*').eq('ogrenci_id', o.id)
           .in('ders_id', dersIdleri).order('tarih', { ascending: false }),
-      ]) : [{ data: [] }, { data: [] }]
+        supabase.from('ders_oturumlari').select('ders_id,tarih,durum,gerceklesen_saat').in('ders_id', dersIdleri),
+      ]) : [{ data: [] }, { data: [] }, { data: [] }]
       const tumNotlar = notSonuc.data || []
       const tumYoklamalar = yoklamaSonuc.data || []
+      const now = new Date()
+      const firstDate = [...tumYoklamalar, ...(oturumSonuc.data || [])].map(row => row.tarih).sort()[0]
       const dersDetaylari = (dersData || []).map((d: any) => {
         const notlar = tumNotlar.filter((n: any) => n.ders_id === d.id)
         const yoklamalar = tumYoklamalar.filter((y: any) => y.ders_id === d.id)
@@ -205,6 +209,9 @@ export default function OgrenciPage() {
             tarih: n.tarih,
             puan: n.puan,
           })),
+          devamGecmisi: oturumSonuc.data && yoklamaSonuc.data
+            ? attendanceHistory(d, yoklamalar, oturumSonuc.data, firstDate, now)
+            : yoklamalar,
           yoklamalar: (yoklamalar || []).map((y: any) => ({
             id: y.id,
             tarih: y.tarih,

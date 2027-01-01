@@ -2,6 +2,7 @@
 import { istanbulDateKey } from '@/lib/responsible-schedule'
 import { toast } from 'sonner'
 import { LessonReadingEditor } from '@/components/student/lesson-reading-editor'
+import { conflictingLesson } from '@/lib/exam-lesson'
 import { saveExamGrades } from '@/lib/save-grades'
 
 import { studentAverages } from '@/lib/averages'
@@ -2313,7 +2314,7 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
   async function dersleriYukle(sinifId: string) {
     const { data } = await supabase.from('dersler').select('*').eq('sinif_id', sinifId).order('ad')
     setDersler(data || [])
-    setSecilenDers(data?.[0] || null)
+    setSecilenDers(null)
   }
 
   async function ogrencileriYukle(sinifId: string) {
@@ -2382,10 +2383,16 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
   }, [secilenDers])
 
   async function sinavEkle() {
-    if (!sinavForm.baslik || !sinavForm.tarih) { toast('Başlık ve tarih zorunlu!'); return }
+    if (kaydediyor || !secilenDers || secilenDers.sinif_id !== secilenSinif?.id) return
+    const conflict = conflictingLesson(sinavForm.baslik, secilenDers.ad, dersler)
+    if (conflict) {
+      toast.error('Başlık başka bir dersle eşleşiyor. Ders seçimini kontrol edin: ' + conflict)
+      return
+    }
+    if (!sinavForm.baslik.trim() || !sinavForm.tarih) { toast('Başlık ve tarih zorunlu!'); return }
     setKaydediyor(true)
 
-    await supabase.from('sinavlar').insert({
+    const { error: examError } = await supabase.from('sinavlar').insert({
       ders_id: secilenDers.id,
       baslik: sinavForm.baslik,
       tarih: sinavForm.tarih,
@@ -2395,9 +2402,15 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
       olusturan_id: kullaniciId
     })
 
-    const duyuruIcerik = `${secilenDers.ad} dersi için sınav duyurusu:\n\nBaşlık: ${sinavForm.baslik}\nTarih: ${new Date(sinavForm.tarih).toLocaleDateString('tr-TR')}${sinavForm.saat ? '\nSaat: ' + sinavForm.saat : ''}${sinavForm.konum ? '\nKonum: ' + sinavForm.konum : ''}${sinavForm.aciklama ? '\n\nAçıklama: ' + sinavForm.aciklama : ''}`
+    if (examError) {
+      setKaydediyor(false)
+      toast.error('Sınav kaydedilemedi. Duyuru gönderilmedi.')
+      return
+    }
 
-    await supabase.from('duyurular').insert({
+    const duyuruIcerik = `${secilenDers.ad.trim()} dersi için sınav duyurusu:\n\nBaşlık: ${sinavForm.baslik}\nTarih: ${new Date(sinavForm.tarih).toLocaleDateString('tr-TR')}${sinavForm.saat ? '\nSaat: ' + sinavForm.saat : ''}${sinavForm.konum ? '\nKonum: ' + sinavForm.konum : ''}${sinavForm.aciklama ? '\n\nAçıklama: ' + sinavForm.aciklama : ''}`
+
+    const { error: announcementError } = await supabase.from('duyurular').insert({
       program_id: programId,
       baslik: `Sınav Duyurusu: ${sinavForm.baslik}`,
       icerik: duyuruIcerik,
@@ -2408,11 +2421,12 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
     setSinavModalAcik(false)
     setKaydediyor(false)
     sinavlariYukle(secilenDers.id)
-    toast('Sınav eklendi ve duyuru yapıldı!')
+    if (announcementError) toast.error('Sınav kaydedildi ancak duyuru gönderilemedi.')
+    else toast('Sınav eklendi ve duyuru yapıldı!')
   }
 
   async function notKaydet() {
-    if (!secilenSinav || kaydediyor) return
+    if (!secilenSinav || kaydediyor || secilenSinav.ders_id !== secilenDers?.id) return
     setKaydediyor(true)
     try {
       const values = Object.fromEntries(ogrenciler.map((o: { id: string }) => [o.id, notlar[o.id] || '']))
@@ -2434,15 +2448,23 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
       <div className={`${ui.card} p-4 flex flex-wrap gap-4`}>
         <div>
           <label className="block text-xs text-muted-foreground mb-1">Sınıf</label>
-          <select value={secilenSinif?.id || ''} onChange={(e) => setSecilenSinif(siniflar.find(s => s.id === e.target.value))}
+          <select value={secilenSinif?.id || ''} onChange={(e) => {
+            setSecilenSinif(siniflar.find(s => s.id === e.target.value))
+            setDersler([])
+            setSecilenDers(null)
+            setSecilenSinav(null)
+            setSinavlar([])
+            setGecmisNotlar([])
+          }}
             className={ui.select}>
             {siniflar.map(s => <option key={s.id} value={s.id}>{s.ad}</option>)}
           </select>
         </div>
         <div>
           <label className="block text-xs text-muted-foreground mb-1">Ders</label>
-          <select value={secilenDers?.id || ''} onChange={(e) => { setSecilenDers(dersler.find(d => d.id === e.target.value)); setSecilenSinav(null) }}
+          <select value={secilenDers?.id || ''} onChange={(e) => { setSecilenDers(dersler.find(d => d.id === e.target.value)); setSecilenSinav(null); setSinavlar([]); setGecmisNotlar([]); setNotlar({}) }}
             className={ui.select}>
+            <option value="" disabled>Ders seçin</option>
             {dersler.map(d => <option key={d.id} value={d.id}>{d.ad}</option>)}
           </select>
         </div>
@@ -2473,7 +2495,7 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
             <div className={ui.card}>
               <div className={ui.cardHeader}>
                 <p className={ui.cardTitle}>Sınavlar</p>
-                <button onClick={() => setSinavModalAcik(true)} className="glass-btn-primary">
+                <button disabled={!secilenDers} onClick={() => setSinavModalAcik(true)} className="glass-btn-primary">
                   + Sınav Ekle
                 </button>
               </div>
@@ -2588,7 +2610,7 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
               className={ui.modalCard}
             >
               <div className={ui.modalHeader}>
-                <p className={ui.modalTitle}>Sınav Ekle</p>
+                <p className={ui.modalTitle}>Sınav Ekle · {secilenSinif?.ad} / {secilenDers?.ad}</p>
               </div>
               <div className={`${ui.modalBody} space-y-3`}>
                 <div>
@@ -2628,7 +2650,7 @@ function NotlarSekmesi({ programId, supabase }: { programId: string, supabase: a
                   İptal
                 </button>
                 <button onClick={sinavEkle} disabled={kaydediyor} className="glass-btn-primary flex-1">
-                  {kaydediyor ? 'Ekleniyor...' : 'Ekle ve Duyur'}
+                  {kaydediyor ? 'Ekleniyor...' : secilenDers?.ad.trim() + ' için ekle ve duyur'}
                 </button>
               </div>
             </motion.div>
