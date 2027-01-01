@@ -8,7 +8,8 @@ test('missing dates are display-only and replaced by real attendance', () => {
   const records = [{ id: '1', tarih: '2026-12-12', durum: 'katilmadi' }]
   const sessions = [{ ders_id: 's', tarih: '2026-12-26', durum: 'iptal' },
     { ders_id: 's', tarih: '2026-12-23', durum: 'ek_ders' }]
-  const history = () => attendanceHistory(lesson, records, sessions, '2026-12-12', now)
+  const alerts = ['2026-12-19', '2026-12-23', '2026-12-26', '2027-01-02'].map(tarih => ({ ders_id: lesson.id, tarih }))
+  const history = () => attendanceHistory(lesson, records, sessions, alerts, now)
   expect(history().map(r => [r.tarih, r.durum])).toEqual([
     ['2026-12-23', 'girilmedi'], ['2026-12-19', 'girilmedi'], ['2026-12-12', 'katilmadi'],
   ])
@@ -16,12 +17,15 @@ test('missing dates are display-only and replaced by real attendance', () => {
   records.push({ id: '2', tarih: '2026-12-19', durum: 'katildi' })
   expect(history().map(r => r.durum)).toEqual(['girilmedi', 'katildi', 'katilmadi'])
 })
-test('recurrence and Istanbul start time exclude future lessons', () => {
-  const dates = (hour: string) => attendanceHistory({ ...lesson, baslangic_tarihi: '2026-12-05', periyot: '2haftada1' },
-    [], [], undefined, new Date('2026-12-19T' + hour + ':00Z')).map(r => r.tarih)
-  expect(dates('12:44')).toEqual(['2026-12-05'])
-  expect(dates('12:45')).toEqual(['2026-12-19', '2026-12-05'])
-})
+for (const ad of ['Bilinç', 'Suffa']) {
+  test(ad + ' does not invent missing dates from a shifted fortnightly timetable', () => {
+    const course = { ...lesson, ad, id: ad, gun: 'Cuma', baslangic_tarihi: '2026-10-23', periyot: '2haftada1' }
+    const records = [{ id: '1', tarih: '2026-11-06', durum: 'katildi' }]
+    const alerts = [{ ders_id: 'other', tarih: '2026-11-20' }, { ders_id: ad, tarih: '2026-11-06' }]
+    expect(attendanceHistory(course, records, [], alerts, now)).toEqual(records)
+    expect(attendanceHistory(course, [], [], [], now)).toEqual([])
+  })
+}
 test('exam title naming another subject is flagged across spelling variants', () => {
   const lessons = [{ ad: 'Bilinç ' }, { ad: "Kur'ân-ı Kerîm" }]
   expect(conflictingLesson("Kur'an-ı Kerim", 'Bilinç ', lessons)).toBe(lessons[1].ad)

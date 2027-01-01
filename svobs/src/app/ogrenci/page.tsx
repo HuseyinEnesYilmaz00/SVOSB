@@ -165,17 +165,19 @@ export default function OgrenciPage() {
       }
 
       const dersIdleri = (dersData || []).map((d: any) => d.id)
-      const [notSonuc, yoklamaSonuc, oturumSonuc] = dersIdleri.length ? await Promise.all([
+      const [notSonuc, yoklamaSonuc, oturumSonuc, alerts] = dersIdleri.length ? await Promise.all([
         supabase.from('notlar').select('*').eq('ogrenci_id', o.id)
           .in('ders_id', dersIdleri).order('tarih', { ascending: false }),
         supabase.from('yoklamalar').select('*').eq('ogrenci_id', o.id)
           .in('ders_id', dersIdleri).order('tarih', { ascending: false }),
         supabase.from('ders_oturumlari').select('ders_id,tarih,durum,gerceklesen_saat').in('ders_id', dersIdleri),
-      ]) : [{ data: [] }, { data: [] }, { data: [] }]
+        fetch('/api/yoklama-tarihleri', { cache: 'no-store' })
+          .then(async response => response.ok ? await response.json() : [])
+          .catch(() => []),
+      ]) : [{ data: [] }, { data: [] }, { data: [] }, []]
       const tumNotlar = notSonuc.data || []
       const tumYoklamalar = yoklamaSonuc.data || []
       const now = new Date()
-      const firstDate = [...tumYoklamalar, ...(oturumSonuc.data || [])].map(row => row.tarih).sort()[0]
       const dersDetaylari = (dersData || []).map((d: any) => {
         const notlar = tumNotlar.filter((n: any) => n.ders_id === d.id)
         const yoklamalar = tumYoklamalar.filter((y: any) => y.ders_id === d.id)
@@ -210,7 +212,7 @@ export default function OgrenciPage() {
             puan: n.puan,
           })),
           devamGecmisi: oturumSonuc.data && yoklamaSonuc.data
-            ? attendanceHistory(d, yoklamalar, oturumSonuc.data, firstDate, now)
+            ? attendanceHistory(d, yoklamalar, oturumSonuc.data, Array.isArray(alerts) ? alerts : [], now)
             : yoklamalar,
           yoklamalar: (yoklamalar || []).map((y: any) => ({
             id: y.id,
