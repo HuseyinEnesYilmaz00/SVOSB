@@ -46,6 +46,14 @@ function dersBuTarihteMi(ders: any, tarih: string) {
   return hafta >= 0 && hafta % aralik === 0
 }
 
+// Re-read immediately before each external side effect. The initial schedule
+// snapshot can become stale while the job is processing subscriptions.
+async function iptalEdildi(dersId: string, tarih: string) {
+  const rows = await rest(`ders_oturumlari?select=tarih&ders_id=eq.${dersId}&tarih=eq.${tarih}&durum=eq.iptal&limit=1`)
+  if (!Array.isArray(rows)) throw new Error('İptal durumu doğrulanamadı.')
+  return rows.length > 0
+}
+
 async function sorumluyaPushGonder(ders: any, sorumlu: any, tarih: string) {
   const mevcut = (await rest(`yoklama_push_hatirlatmalari?select=*&ders_id=eq.${ders.id}&ders_tarihi=eq.${tarih}&sorumlu_ogrenci_id=eq.${sorumlu.id}&limit=1`))[0]
   if (mevcut?.gonderildi) return false
@@ -79,6 +87,7 @@ async function sorumluyaPushGonder(ders: any, sorumlu: any, tarih: string) {
   let gonderildi = 0
   const hatalar: string[] = []
 
+  if (await iptalEdildi(ders.id, tarih)) return false
   await Promise.all(abonelikler.map(async (abonelik: any) => {
     try {
       await webpush.sendNotification({ endpoint: abonelik.endpoint, keys: { p256dh: abonelik.p256dh, auth: abonelik.auth } }, bildirim)
@@ -160,6 +169,7 @@ Deno.serve(async (req) => {
 
         let uyari = (await rest(`yoklama_uyarilari?select=*&ders_id=eq.${ders.id}&ders_tarihi=eq.${tarih}&limit=1`))[0]
         if (!uyari) {
+          if (await iptalEdildi(ders.id, tarih)) continue
           const eklenen = await rest('yoklama_uyarilari?select=*', {
             method: 'POST',
             headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
@@ -174,6 +184,7 @@ Deno.serve(async (req) => {
         const icerik = `${ders.siniflar?.ad || 'Sınıf'} sınıfındaki ${ders.ad} dersinin ${tarih} tarihli yoklaması 24 saat içinde tamamlanmadı.\n\nSorumlu öğrenci: ${sorumluAdi || 'Belirtilmedi'}\nGirilen kayıt: ${yoklamalar.length}/${ogrenciler.length}`
 
         if (!uyari.duyuru_id && nuri?.id) {
+          if (await iptalEdildi(ders.id, tarih)) continue
           const duyurular = await rest('duyurular?select=id', {
             method: 'POST', headers: { Prefer: 'return=representation' },
             body: JSON.stringify({ program_id: ders.siniflar.program_id, baslik, icerik, yayinlayan_id: nuri.id, hedef_tipi: 'ogrenci', hedef_kullanici_id: nuri.id }),
@@ -184,6 +195,7 @@ Deno.serve(async (req) => {
         }
 
         if (!uyari.email_gonderildi) {
+          if (await iptalEdildi(ders.id, tarih)) continue
           const mail = await fetch(MAIL_WEBHOOK_URL, { method: 'POST', headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ baslik, icerik }) })
           if (mail.ok) await rest(`yoklama_uyarilari?id=eq.${uyari.id}`, { method: 'PATCH', body: JSON.stringify({ email_gonderildi: true }) })
         }

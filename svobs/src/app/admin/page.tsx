@@ -1,4 +1,5 @@
 'use client'
+import { lessonsForDate } from '@/components/student/weekly-schedule'
 import { istanbulDateKey } from '@/lib/responsible-schedule'
 import { toast } from 'sonner'
 import { LessonReadingEditor } from '@/components/student/lesson-reading-editor'
@@ -1295,7 +1296,7 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
   const [iptalModalAcik, setIptalModalAcik] = useState(false)
   const [iptalDersi, setIptalDersi] = useState<any>(null)
   const [iptalGerekce, setIptalGerekce] = useState('')
-  const [iptalTarih, setIptalTarih] = useState(new Date().toISOString().split('T')[0])
+  const [iptalTarih, setIptalTarih] = useState(istanbulDateKey(new Date()))
 
   const [telafiModalAcik, setTelafiModalAcik] = useState(false)
   const [telafiDersi, setTelafiDersi] = useState<any>(null)
@@ -1417,23 +1418,26 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
 
   async function iptalKaydet() {
     if (!iptalGerekce.trim()) { toast('Gerekçe yazman lazım!'); return }
-    await supabase.from('ders_oturumlari').insert({
+    if (!iptalTarih) return toast.error('İptal tarihi seçin.')
+    const { error } = await supabase.from('ders_oturumlari').insert({
       ders_id: iptalDersi.id,
       tarih: iptalTarih,
       durum: 'iptal',
       iptal_gerekce: iptalGerekce.trim()
     })
 
-    await supabase.from('duyurular').insert({
+    if (error) return toast.error('İptal kaydedilemedi. Duyuru gönderilmedi.')
+    const { error: duyuruHatasi } = await supabase.from('duyurular').insert({
       program_id: programId,
       baslik: `Ders İptali: ${iptalDersi.ad}`,
-      icerik: `${iptalDersi.ad} dersi ${new Date(iptalTarih).toLocaleDateString('tr-TR')} tarihinde iptal edilmiştir.\n\nGerekçe: ${iptalGerekce.trim()}`,
+      icerik: `${iptalDersi.ad} dersi ${iptalTarih.split('-').reverse().join('.')} tarihinde iptal edilmiştir.\n\nGerekçe: ${iptalGerekce.trim()}`,
       yayinlayan_id: kullanici.id
     })
 
     setIptalGerekce('')
     setIptalModalAcik(false)
-    toast('Ders iptali kaydedildi ve duyuru yapıldı!')
+    if (duyuruHatasi) toast.error('İptal kaydedildi ancak duyuru gönderilemedi.')
+    else toast('Ders iptali kaydedildi ve duyuru yapıldı!')
   }
 
   async function telafiKaydet() {
@@ -1529,7 +1533,7 @@ function DerslerSekme({ programId, supabase, kullanici }: { programId: string, s
                       <td className="px-4 py-3">
                         <div className="flex gap-2 flex-wrap">
                           <button
-                            onClick={() => { setIptalDersi(d); setIptalModalAcik(true) }}
+                            onClick={() => { setIptalDersi(d); setIptalTarih(istanbulDateKey(new Date())); setIptalModalAcik(true) }}
                             className="text-amber-600 text-xs font-medium hover:text-amber-800"
                           >
                             İptal Et
@@ -2080,13 +2084,14 @@ function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: Yokl
     setYukleniyor(false)
   }
 
-  async function dersleriYukle(sinifId: string) {
+  async function dersleriYukle(sinifId: string, active: () => boolean) {
     const { data } = await supabase
       .from('dersler')
       .select('*')
       .eq('sinif_id', sinifId)
       .eq('aktif', true)
       .order('gun')
+    if (!active()) return
     setDersler(data || [])
     const hedefSinif = hedef?.dersler.sinif_id === sinifId
     const ders = hedefSinif ? data?.find((d: any) => d.id === hedef?.ders_id) : data?.[0]
@@ -2094,84 +2099,101 @@ function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: Yokl
     if (hedefSinif && !ders) toast.error('Uyarıdaki ders bulunamadı.')
   }
 
-  async function ogrencileriYukle(sinifId: string) {
+  async function ogrencileriYukle(sinifId: string, active: () => boolean) {
     const { data } = await supabase
       .from('ogrenciler')
       .select('id, numara, kullanicilar (ad, soyad)')
       .eq('sinif_id', sinifId)
       .eq('aktif', true)
       .order('numara')
-    setOgrenciler(data || [])
+    if (active()) setOgrenciler(data || [])
   }
 
-  async function mevcutYoklamalariYukle(dersId: string, tarih: string) {
-    const { data } = await supabase
-      .from('yoklamalar')
-      .select('*')
-      .eq('ders_id', dersId)
-      .eq('tarih', tarih)
-    setMevcutYoklamalar(data || [])
-
-    const map: Record<string, string> = {}
-    ;(data || []).forEach((y: any) => {
-      map[y.ogrenci_id] = y.durum
-    })
-    setYoklamalar(map)
-  }
+  const [durum, setDurum] = useState<'bekle' | 'hata' | 'iptal' | 'hazir'>('bekle')
+  const [yenile, setYenile] = useState(0)
+  const [programDisi, setProgramDisi] = useState(false)
+  const [loadedKey, setLoadedKey] = useState('')
+  const key = secilenDers && tarih ? secilenDers.id + ':' + tarih : ''
+  const ready = !!key && loadedKey === key && durum === 'hazir'
 
   useEffect(() => { siniflarıYukle() }, [programId])
   useEffect(() => {
+    let active = true
     if (secilenSinif) {
-      dersleriYukle(secilenSinif.id)
-      ogrencileriYukle(secilenSinif.id)
+      dersleriYukle(secilenSinif.id, () => active)
+      ogrencileriYukle(secilenSinif.id, () => active)
     }
+    return () => { active = false }
   }, [secilenSinif])
+
   useEffect(() => {
-    if (secilenDers && tarih) mevcutYoklamalariYukle(secilenDers.id, tarih)
-  }, [secilenDers, tarih])
+    let active = true
+    setDurum('bekle')
+    setLoadedKey('')
+    setMevcutYoklamalar([])
+    setYoklamalar({})
+    if (!key) return
+    async function load() {
+      const [rows, sessions] = await Promise.all([
+        supabase.from('yoklamalar').select('*').eq('ders_id', secilenDers.id).eq('tarih', tarih),
+        supabase.from('ders_oturumlari').select('ders_id,tarih,durum,gerceklesen_saat').eq('ders_id', secilenDers.id).eq('tarih', tarih),
+      ])
+      if (!active) return
+      if (rows.error || sessions.error || !rows.data || !sessions.data) throw new Error()
+      setLoadedKey(key)
+      if (sessions.data.some((o: any) => o.durum === 'iptal')) {
+        setDurum('iptal')
+        return
+      }
+      setProgramDisi(!lessonsForDate([secilenDers], new Date(tarih + 'T12:00:00'), sessions.data).length)
+      setMevcutYoklamalar(rows.data)
+      setYoklamalar(Object.fromEntries(rows.data.map((y: any) => [y.ogrenci_id, y.durum])))
+      setDurum('hazir')
+    }
+    load().catch(() => { if (active) setDurum('hata') })
+    return () => { active = false }
+  }, [key, secilenDers, tarih, supabase, yenile])
 
   function durumSec(ogrenciId: string, durum: string) {
     setYoklamalar(prev => ({ ...prev, [ogrenciId]: durum }))
   }
 
   async function kaydet() {
-    if (!secilenDers) return
+    if (!ready || kaydediyor) return
     if (secilenDers.bitis_tarihi && tarih > secilenDers.bitis_tarihi.slice(0, 10)) {
       toast.error('Bu dersin bitiş tarihinden sonrası için yoklama kaydedilemez.')
       return
     }
+    const changes = ogrenciler.filter(o => yoklamalar[o.id] && yoklamalar[o.id] !== mevcutYoklamalar.find(y => y.ogrenci_id === o.id)?.durum)
+    if (!changes.length) return toast('Kaydedilecek değişiklik yok.')
+    if (programDisi && !confirm('Seçilen tarih güncel ders programında yok. Yine de kaydedilsin mi?')) return
     setKaydediyor(true)
 
-    const isAdmin = ['super_admin', 'program_admin'].includes(kullanici?.rol)
-
-    for (const ogrenci of ogrenciler) {
-      const durum = yoklamalar[ogrenci.id]
-      if (!durum) continue
-
-      const mevcutVar = mevcutYoklamalar.find(y => y.ogrenci_id === ogrenci.id)
-
-      if (mevcutVar && !isAdmin) {
-        toast(`${ogrenci.kullanicilar?.ad} için yoklama zaten girilmiş. Sadece admin değiştirebilir.`)
-        continue
+    try {
+      const check = await supabase.from('ders_oturumlari').select('durum').eq('ders_id', secilenDers.id).eq('tarih', tarih)
+      if (check.error || !check.data) throw new Error()
+      if (check.data.some((o: any) => o.durum === 'iptal')) {
+        setDurum('iptal')
+        return
       }
-
-      if (mevcutVar) {
-        await supabase.from('yoklamalar')
-          .update({ durum })
-          .eq('id', mevcutVar.id)
-      } else {
-        await supabase.from('yoklamalar').insert({
-          ogrenci_id: ogrenci.id,
-          ders_id: secilenDers.id,
-          tarih,
-          durum
-        })
+      const isAdmin = ['super_admin', 'program_admin'].includes(kullanici?.rol)
+      for (const o of changes) {
+        const mevcut = mevcutYoklamalar.find(y => y.ogrenci_id === o.id)
+        if (mevcut && !isAdmin) throw new Error()
+        const durum = yoklamalar[o.id]
+        const query = mevcut
+          ? supabase.from('yoklamalar').update({ durum }).eq('id', mevcut.id).eq('ders_id', secilenDers.id).eq('tarih', tarih)
+          : supabase.from('yoklamalar').insert({ ogrenci_id: o.id, ders_id: secilenDers.id, tarih, durum })
+        const { error } = await query.select('id').single()
+        if (error) throw error
       }
+      toast.success('Yoklama kaydedildi!')
+    } catch {
+      toast.error('Yoklama tamamen kaydedilemedi. Kayıtları kontrol edin.')
+    } finally {
+      setKaydediyor(false)
+      setYenile(v => v + 1)
     }
-
-    await mevcutYoklamalariYukle(secilenDers.id, tarih)
-    setKaydediyor(false)
-    toast('Yoklama kaydedildi!')
   }
 
   const durumlar = [
@@ -2188,10 +2210,12 @@ function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: Yokl
       <div className={`${ui.card} p-4 flex flex-wrap gap-4`}>
         <div>
           <label className="block text-xs text-muted-foreground mb-1">Sınıf</label>
-          <select
+          <select disabled={kaydediyor}
             value={secilenSinif?.id || ''}
             onChange={(e) => {
               const s = siniflar.find(s => s.id === e.target.value)
+              setDersler([])
+              setOgrenciler([])
               setSecilenDers(null)
               setSecilenSinif(s)
             }}
@@ -2202,7 +2226,7 @@ function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: Yokl
         </div>
         <div>
           <label className="block text-xs text-muted-foreground mb-1">Ders</label>
-          <select
+          <select disabled={kaydediyor}
             value={secilenDers?.id || ''}
             onChange={(e) => {
               const d = dersler.find(d => d.id === e.target.value)
@@ -2216,7 +2240,7 @@ function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: Yokl
         <div>
           <label className="block text-xs text-muted-foreground mb-1">Tarih</label>
           <input
-            type="date"
+            disabled={kaydediyor} type="date"
             value={tarih}
             onChange={(e) => setTarih(e.target.value)}
             className={ui.select}
@@ -2231,7 +2255,7 @@ function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: Yokl
           </p>
           <button
             onClick={kaydet}
-            disabled={kaydediyor || ogrenciler.length === 0 || Boolean(secilenDers?.bitis_tarihi && tarih > secilenDers.bitis_tarihi.slice(0, 10))}
+            disabled={!ready || kaydediyor || ogrenciler.length === 0 || Boolean(secilenDers?.bitis_tarihi && tarih > secilenDers.bitis_tarihi.slice(0, 10))}
             className="glass-btn-primary"
           >
             {kaydediyor ? 'Kaydediliyor...' : 'Kaydet'}
@@ -2242,7 +2266,15 @@ function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: Yokl
           <div className="px-4 pb-3 text-sm text-muted-foreground">Bu ders {secilenDers.bitis_tarihi.slice(0, 10)} tarihinde sona erdi.</div>
         )}
 
-        {ogrenciler.length === 0 ? (
+        {ready && <p className="px-4 py-2 text-sm text-muted-foreground">
+          {programDisi && 'Bu tarih güncel ders programında yok. '}
+          {mevcutYoklamalar.length ? 'Kayıtlı yoklama: ' + ogrenciler.filter(o => mevcutYoklamalar.some(y => y.ogrenci_id === o.id)).length + '/' + ogrenciler.length : 'Bu tarihte kayıtlı yoklama yok.'}
+        </p>}
+        {!key ? <p className={ui.cardEmpty}>Ders ve tarih seçin.</p>
+          : durum === 'hata' ? <button className={ui.btnSecondary} onClick={() => setYenile(v => v + 1)}>Yoklama yüklenemedi. Yeniden dene</button>
+          : loadedKey === key && durum === 'iptal' ? <p className={ui.cardEmpty}>Ders iptal edildi. Yoklama alınmaz.</p>
+          : !ready ? <p className={ui.cardEmpty}>Yoklama yükleniyor…</p>
+          : ogrenciler.length === 0 ? (
           <div className={ui.cardEmpty}>Bu sınıfta öğrenci yok</div>
         ) : (
           <div className="divide-y divide-border">
@@ -2260,6 +2292,7 @@ function YoklamaSekmesi({ hedef, programId, supabase, kullanici }: { hedef: Yokl
                   {durumlar.map((d) => (
                     <button
                       key={d.value}
+                      disabled={kaydediyor}
                       onClick={() => durumSec(o.id, d.value)}
                       className={`text-xs px-2 py-1 rounded-lg border transition ${
                         yoklamalar[o.id] === d.value
@@ -2693,7 +2726,16 @@ function DuyurularSekmesi({ yoklamaAc, programId, supabase, kullanici }: { yokla
       .select('id, yoklama_uyarilari(ders_id, ders_tarihi, dersler(sinif_id)), program_id, baslik, icerik, olusturulma_tarihi, hedef_tipi, hedef_sinif_id, hedef_kullanici_id, hedef_kullanici:kullanicilar!duyurular_hedef_kullanici_id_fkey (ad, soyad), duyuru_okumalari (kullanici_id, okundu_tarihi, kullanicilar!duyuru_okumalari_kullanici_id_fkey (ad, soyad))')
       .eq('program_id', programId)
       .order('olusturulma_tarihi', { ascending: false })
-    setDuyurular(data || [])
+    const alerts: YoklamaHedefi[] = (data || []).flatMap((d: any) => d.yoklama_uyarilari || [])
+    const cancelled = new Set<string>()
+    if (alerts.length) {
+      const { data: sessions } = await supabase.from('ders_oturumlari').select('ders_id,tarih')
+        .eq('durum', 'iptal').in('ders_id', [...new Set(alerts.map(a => a.ders_id))])
+      for (const row of sessions || []) cancelled.add(row.ders_id + ':' + row.tarih)
+    }
+    setDuyurular((data || []).filter((d: any) => !d.yoklama_uyarilari?.some(
+      (a: YoklamaHedefi) => cancelled.has(a.ders_id + ':' + a.ders_tarihi)
+    )))
     setYukleniyor(false)
   }
 
@@ -2723,6 +2765,7 @@ function DuyurularSekmesi({ yoklamaAc, programId, supabase, kullanici }: { yokla
     if (!programId) return
     const kanal = supabase
       .channel(`admin-duyuru-okumalari-${programId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ders_oturumlari' }, () => { void yukle() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'duyuru_okumalari' }, () => { void yukle() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'duyurular', filter: `program_id=eq.${programId}` }, () => { void yukle() })
       .subscribe()
