@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { attendanceHistory } from '../src/lib/attendance-history'
-import { conflictingLesson } from '../src/lib/exam-lesson'
+import { examMatches, resultLabel } from '../src/lib/exam-lesson'
 
 const lesson = { id: 's', ad: 'Siyer', gun: 'Cumartesi', saat: '15:45', bitis_tarihi: '2026-12-26' }
 const now = new Date('2027-01-01T12:00:00Z')
@@ -26,9 +26,16 @@ for (const ad of ['Bilinç', 'Suffa']) {
     expect(attendanceHistory(course, [], [], [], now)).toEqual([])
   })
 }
-test('exam title naming another subject is flagged across spelling variants', () => {
-  const lessons = [{ ad: 'Bilinç ' }, { ad: "Kur'ân-ı Kerîm" }]
-  expect(conflictingLesson("Kur'an-ı Kerim", 'Bilinç ', lessons)).toBe(lessons[1].ad)
-  expect(conflictingLesson("Kur'an-ı Kerim", lessons[1].ad, lessons)).toBeUndefined()
-  expect(conflictingLesson('1. Yazılı', 'Bilinç ', lessons)).toBeUndefined()
+test('titles select the right subject without silently picking an ambiguous lesson', () => {
+  const lessons = [{ ad: 'Bilinç ' }, { ad: "Kur'ân-ı Kerîm" }, { ad: 'Meal' }]
+  expect(examMatches("Kur'an-ı Kerim", lessons)).toEqual([lessons[1]])
+  expect(examMatches('MEAL 1. sınav', lessons)).toEqual([lessons[2]])
+  expect(examMatches('Meal ve Bilinç', lessons)).toHaveLength(2)
+  expect(examMatches('1. Yazılı', lessons)).toHaveLength(0)
+})
+test('results distinguish zero, pending grades and missing exams', () => {
+  expect(resultLabel(0, '2027-01-02', '2027-01-02')).toBe('0')
+  expect(resultLabel(null, '2027-01-02', '2027-01-02')).toBe('Not girilmedi')
+  expect(resultLabel(null, undefined, '2027-01-02')).toBe('Henüz sınav yapılmadı')
+  expect(resultLabel(null, '2027-01-03', '2027-01-02')).toBe('Henüz sınav yapılmadı')
 })
