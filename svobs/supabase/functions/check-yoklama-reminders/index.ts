@@ -54,6 +54,38 @@ async function iptalEdildi(dersId: string, tarih: string) {
   return rows.length > 0
 }
 
+async function mailGonder(uyari: { id: string; ders_id: string; ders_tarihi: string }) {
+  const path = `yoklama_mail_isleri?uyari_id=eq.${uyari.id}`
+  const [job] = await rest(path + '&select=token,deneme,sonraki_deneme,bitis,resend_id')
+  if (!job) return // Historical alerts have no job.
+  const now = new Date().getTime()
+  if (now >= Date.parse(job.bitis) || now < Date.parse(job.sonraki_deneme) || job.deneme >= 8) return
+  if (await iptalEdildi(uyari.ders_id, uyari.ders_tarihi)) return
+  const deneme = job.deneme + 1
+  const retry = new Date(now + Math.min(120, 5 * 2 ** job.deneme) * 60000).toISOString()
+  const claimed = await rest(path + `&deneme=eq.${job.deneme}`, {
+    method: 'PATCH', headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ deneme, sonraki_deneme: retry }),
+  })
+  if (!claimed.length) return
+  let providerId = job.resend_id
+  let reason = 'network'
+  if (!providerId) {
+    try {
+      const response = await fetch(MAIL_WEBHOOK_URL, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
+        headers: { 'x-attendance-token': job.token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: uyari.id }),
+      })
+      const result = await response.json().catch(() => null)
+      if (response.ok && result?.ok === true && typeof result.id === 'string' && result.id) providerId = result.id
+      else reason = `http_${response.status}_${/^[a-z0-9_]+$/i.test(result?.code || '') ? result.code : 'invalid_response'}`
+    } catch { /* Store a safe reason without headers, message body or student details. */ }
+  }
+  await rest(path, { method: 'PATCH', body: JSON.stringify({ resend_id: providerId || null, son_hata: providerId ? null : reason }) })
+  if (providerId) await rest(`yoklama_uyarilari?id=eq.${uyari.id}`, { method: 'PATCH', body: JSON.stringify({ email_gonderildi: true }) })
+}
+
 async function sorumluyaPushGonder(ders: any, sorumlu: any, tarih: string) {
   const mevcut = (await rest(`yoklama_push_hatirlatmalari?select=*&ders_id=eq.${ders.id}&ders_tarihi=eq.${tarih}&sorumlu_ogrenci_id=eq.${sorumlu.id}&limit=1`))[0]
   if (mevcut?.gonderildi) return false
@@ -195,9 +227,8 @@ Deno.serve(async (req) => {
         }
 
         if (!uyari.email_gonderildi) {
-          if (await iptalEdildi(ders.id, tarih)) continue
-          const mail = await fetch(MAIL_WEBHOOK_URL, { method: 'POST', headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ baslik, icerik }) })
-          if (mail.ok) await rest(`yoklama_uyarilari?id=eq.${uyari.id}`, { method: 'PATCH', body: JSON.stringify({ email_gonderildi: true }) })
+          try { await mailGonder(uyari) }
+          catch { console.error('Yoklama e-posta işlemi başarısız', uyari.id) }
         }
         olusturulan++
       }
